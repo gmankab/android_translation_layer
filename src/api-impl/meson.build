@@ -306,6 +306,7 @@ srcs = [
 	'android/graphics/drawable/LayerDrawable.java',
 	'android/graphics/drawable/LevelListDrawable.java',
 	'android/graphics/drawable/NinePatchDrawable.java',
+	'android/graphics/drawable/PaintDrawable.java',
 	'android/graphics/drawable/PictureDrawable.java',
 	'android/graphics/drawable/RippleDrawable.java',
 	'android/graphics/drawable/ScaleDrawable.java',
