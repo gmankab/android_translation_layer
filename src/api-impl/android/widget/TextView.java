@@ -211,6 +211,18 @@ public class TextView extends View {
 	public void setInputType(int type) {}
 	public void setFilters(InputFilter[] filters) {}
 	public void setCursorVisible(boolean visible) {}
+
+	// GTK draws its native caret. Keep the requested Android drawable for callers.
+	private int mCursorDrawableRes;
+
+	public void setTextCursorDrawable(int resId) {
+		mCursorDrawableRes = resId;
+	}
+
+	public Drawable getTextCursorDrawable() {
+		return mCursorDrawableRes == 0 ? null : getContext().getDrawable(mCursorDrawableRes);
+	}
+
 	public void setImeOptions(int imeOptions) {}
 
 	public final ColorStateList getTextColors() { return colors; }
