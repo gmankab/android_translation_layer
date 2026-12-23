@@ -15,6 +15,10 @@ public class ConnectivityManager {
 		public void onLost(Network network) {}
 	}
 
+	public NetworkInfo getNetworkInfo(Network network) {
+		return network == null ? null : getActiveNetworkInfo();
+	}
+
 	public NetworkInfo getNetworkInfo(int networkType) {
 		return new NetworkInfo(nativeGetNetworkAvailable());
 	}
