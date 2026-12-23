@@ -375,6 +375,8 @@ public class Drawable {
 		return false;
 	}
 
+	public int getAlpha() { return 255; }
+
 	public void setAlpha(int alpha) {}
 
 	public boolean getPadding(Rect padding) {
