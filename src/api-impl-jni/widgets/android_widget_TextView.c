@@ -84,10 +84,11 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setAlignment(JNIEnv 
 
 JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, jobject this, jfloat size)
 {
-	GtkLabel *label = box_get_label(env, _PTR(_GET_LONG_FIELD(this, "widget")));
+	GtkWidget *widget = _PTR(_GET_LONG_FIELD(this, "widget"));
+	GtkLabel *label = GTK_IS_TEXT(widget) ? NULL : box_get_label(env, widget);
 	PangoAttrList *attrs;
 
-	PangoAttrList *old_attrs = gtk_label_get_attributes(label);
+	PangoAttrList *old_attrs = label ? gtk_label_get_attributes(label) : gtk_text_get_attributes(GTK_TEXT(widget));
 	if (old_attrs)
 		attrs = pango_attr_list_copy(old_attrs);
 	else
@@ -95,7 +96,10 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, job
 
 	PangoAttribute *size_attr = pango_attr_size_new(size * PANGO_SCALE);
 	pango_attr_list_change(attrs, size_attr);
-	gtk_label_set_attributes(label, attrs);
+	if (label)
+		gtk_label_set_attributes(label, attrs);
+	else
+		gtk_text_set_attributes(GTK_TEXT(widget), attrs);
 
 	pango_attr_list_unref(attrs);
 }

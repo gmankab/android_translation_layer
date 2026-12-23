@@ -44,8 +44,6 @@ public class EditText extends TextView {
 	public void setText(CharSequence text) {
 		native_setText(widget, text == null ? "" : text.toString());
 	}
-	@Override
-	public void setTextSize(float size) {}
 
 	@Override
 	public void setCompoundDrawables(Drawable left, Drawable top, Drawable right, Drawable bottom) {}
