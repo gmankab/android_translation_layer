@@ -258,7 +258,8 @@ public final class Bitmap implements Parcelable {
 			System.out.println("copyPixelsToBuffer: format " + config.name() + " not implemented");
 			System.exit(1);
 		}
-		native_copy_to_buffer(getTexture(), buffer, config.gdk_memory_format, getRowBytes());
+		int format = config == Config.ARGB_8888 ? 2 /* GDK_MEMORY_R8G8B8A8_PREMULTIPLIED */ : config.gdk_memory_format;
+		native_copy_to_buffer(getTexture(), buffer, format, getRowBytes());
 		buffer.position(buffer.position() + getAllocationByteCount());
 	}
 
