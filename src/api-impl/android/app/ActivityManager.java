@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 public class ActivityManager {
+	public boolean isBackgroundRestricted() { return false; }
+
 
 	public static class RunningAppProcessInfo {
 		public int importance;

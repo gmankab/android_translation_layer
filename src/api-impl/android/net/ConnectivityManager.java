@@ -33,6 +33,13 @@ public class ConnectivityManager {
 
 	public native boolean isActiveNetworkMetered();
 
+	public static final int RESTRICT_BACKGROUND_STATUS_DISABLED = 1;
+
+	public int getRestrictBackgroundStatus() {
+		// ATL does not restrict background traffic, even on metered networks.
+		return RESTRICT_BACKGROUND_STATUS_DISABLED;
+	}
+
 	protected native boolean nativeGetNetworkAvailable();
 
 	public NetworkInfo[] getAllNetworkInfo() {
