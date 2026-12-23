@@ -30,6 +30,8 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.WindowManagerImpl;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -505,6 +507,48 @@ public class Activity extends ContextThemeWrapper implements Window.Callback, La
 	public void onBackPressed() {
 		System.out.println("onBackPressed() called");
 		finish();
+	}
+
+	private final Map<OnBackInvokedCallback, Integer> backCallbacks = new java.util.LinkedHashMap<>();
+	private final OnBackInvokedDispatcher dispatcher = new OnBackInvokedDispatcher() {
+		public void registerOnBackInvokedCallback(int priority, OnBackInvokedCallback callback) {
+			backCallbacks.remove(callback);
+			backCallbacks.put(callback, priority);
+			if (backCallbacks.size() == 1)
+				nativeBackCallbacksChanged();
+		}
+
+		public void unregisterOnBackInvokedCallback(OnBackInvokedCallback callback) {
+			if (backCallbacks.remove(callback) != null && backCallbacks.isEmpty())
+				nativeBackCallbacksChanged();
+		}
+	};
+
+	public OnBackInvokedDispatcher getOnBackInvokedDispatcher() {
+		return dispatcher;
+	}
+
+	private native void nativeBackCallbacksChanged();
+
+	@Export
+	public boolean hasBackInvokedCallback() {
+		return !backCallbacks.isEmpty();
+	}
+
+	@Export
+	public boolean dispatchBackInvoked() {
+		OnBackInvokedCallback target = null;
+		int priority = Integer.MIN_VALUE;
+		for (Map.Entry<OnBackInvokedCallback, Integer> entry : backCallbacks.entrySet()) {
+			if (entry.getValue() >= priority) {
+				target = entry.getKey();
+				priority = entry.getValue();
+			}
+		}
+		if (target == null)
+			return false;
+		target.onBackInvoked();
+		return true;
 	}
 
 	public void setIntent(Intent newIntent) {

@@ -820,6 +820,8 @@ srcs = [
 	'android/widget/ViewSwitcher.java',
 	'android/widget/ZoomButton.java',
 	'android/widget/ZoomButtonsController.java',
+	'android/window/OnBackInvokedCallback.java',
+	'android/window/OnBackInvokedDispatcher.java',
 	'com/android/internal/Manifest.java',
 	'com/android/internal/R.java',
 	'com/android/internal/graphics/ColorUtils.java',
