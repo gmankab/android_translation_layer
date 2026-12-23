@@ -1,43 +1,38 @@
 package android.animation;
 
-public class TimeAnimator extends Animator {
+public class TimeAnimator extends ValueAnimator {
+	public interface TimeListener {
+		void onTimeUpdate(TimeAnimator animation, long totalTime, long deltaTime);
+	}
 
-	public interface TimeListener {}
+	private TimeListener listener;
+	private long previous;
 
-	public void setTimeListener(TimeListener listener) {}
-
-	@Override
-	public long getStartDelay() {
-		// TODO Auto-generated method stub
-		throw new UnsupportedOperationException("Unimplemented method 'getStartDelay'");
+	public void setTimeListener(TimeListener listener) {
+		this.listener = listener;
 	}
 
 	@Override
-	public void setStartDelay(long startDelay) {
-		// TODO Auto-generated method stub
-		throw new UnsupportedOperationException("Unimplemented method 'setStartDelay'");
+	public void start() {
+		previous = -1;
+		super.start();
 	}
 
 	@Override
-	public Animator setDuration(long duration) {
-		// TODO Auto-generated method stub
-		throw new UnsupportedOperationException("Unimplemented method 'setDuration'");
-	}
-
-	@Override
-	public long getDuration() {
-		// TODO Auto-generated method stub
-		throw new UnsupportedOperationException("Unimplemented method 'getDuration'");
-	}
-
-	@Override
-	public void setInterpolator(TimeInterpolator value) {
-		// TODO Auto-generated method stub
-		throw new UnsupportedOperationException("Unimplemented method 'setInterpolator'");
-	}
-
-	@Override
-	public boolean isRunning() {
+	boolean animateBasedOnTime(long currentTime) {
+		long delta = previous < 0 ? 0 : currentTime - previous;
+		previous = currentTime;
+		if (listener != null)
+			listener.onTimeUpdate(this, currentTime - mStartTime, delta);
 		return false;
 	}
+
+	// TimeAnimator reports frame times without animating property values.
+	@Override
+	void initAnimation() {
+		mInitialized = true;
+	}
+
+	@Override
+	void animateValue(float fraction) {}
 }
