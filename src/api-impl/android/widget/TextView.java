@@ -286,6 +286,18 @@ public class TextView extends View {
 
 	public float getTextSize() { return 10; }
 
+	@Override
+	public void setGravity(int gravity) {
+		super.setGravity(gravity);
+		this.gravity = gravity;
+		int h = Gravity.getAbsoluteGravity(gravity, getLayoutDirection()) & Gravity.HORIZONTAL_GRAVITY_MASK;
+		int v = gravity & Gravity.VERTICAL_GRAVITY_MASK;
+		native_setAlignment(widget, h == Gravity.CENTER_HORIZONTAL ? .5f : h == Gravity.RIGHT ? 1f : 0f,
+				v == Gravity.CENTER_VERTICAL ? .5f : v == Gravity.BOTTOM ? 1f : 0f);
+	}
+
+	private static native void native_setAlignment(long widget, float x, float y);
+
 	public int getGravity() {
 		return gravity;
 	}

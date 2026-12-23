@@ -72,6 +72,16 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setTextColor(JNIEnv 
 }
 #pragma GCC diagnostic pop
 
+JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setAlignment(JNIEnv *env, jclass cls, jlong widget, jfloat x, jfloat y)
+{
+	GtkWidget *box = _PTR(widget);
+	if (!GTK_IS_BOX(box))
+		return;
+	GtkLabel *label = box_get_label(env, box);
+	gtk_label_set_xalign(label, x);
+	gtk_label_set_yalign(label, y);
+}
+
 JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, jobject this, jfloat size)
 {
 	GtkLabel *label = box_get_label(env, _PTR(_GET_LONG_FIELD(this, "widget")));
