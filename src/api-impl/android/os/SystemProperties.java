@@ -11,6 +11,8 @@ public class SystemProperties {
 			SDK_INT_str = "" + Build.VERSION_CODES.GINGERBREAD;
 		properties.put("ro.build.version.sdk", SDK_INT_str);
 		properties.put("ro.product.brand", "google");
+		properties.put("ro.product.manufacturer", "Google");
+		properties.put("ro.product.model", "Pixel 11");
 		properties.put("ro.build.tags", "release-keys");
 		properties.put("ro.build.type", "user");
 		// TODO how to actually get the system's supported abis?
