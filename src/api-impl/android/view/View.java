@@ -2753,7 +2753,8 @@ public class View implements Drawable.Callback {
 	public void announceForAccessibility(CharSequence text) {}
 
 	public WindowInsetsController getWindowInsetsController() {
-		return native_get_window(widget).getInsetsController();
+		Window window = native_get_window(widget);
+		return window == null ? null : window.getInsetsController();
 	}
 
 	public final boolean isKeyboardNavigationCluster() { return false; }
