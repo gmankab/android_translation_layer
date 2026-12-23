@@ -38,7 +38,7 @@ public class Layout {
 		this.spacing_mult = spacingMult;
 		this.spacing_add = spacingAdd;
 		this.align = align;
-		layout = native_constructor(str, paint.paint, width);
+		layout = native_constructor(str, paint.paint, width, align == Alignment.ALIGN_CENTER);
 	}
 
 	public int getLineCount() {
@@ -93,7 +93,7 @@ public class Layout {
 	}
 
 	public static float getDesiredWidth(CharSequence source, TextPaint paint) {
-		long layout = native_constructor(source != null ? source.toString() : "", paint.paint, -1);
+		long layout = native_constructor(source != null ? source.toString() : "", paint.paint, -1, false);
 		float width = native_get_desired_width(layout);
 		native_free(layout);
 		return width;
@@ -262,7 +262,7 @@ public class Layout {
 		return 0;
 	}
 
-	protected static native long native_constructor(String text, long paint, int width);
+	protected static native long native_constructor(String text, long paint, int width, boolean center);
 	protected native void native_set_width(long layout, int width);
 	protected native int native_get_width(long layout);
 	protected native int native_get_height(long layout);

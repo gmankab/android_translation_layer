@@ -8,11 +8,13 @@
 
 extern GtkWidget *window;
 
-JNIEXPORT jlong JNICALL Java_android_text_Layout_native_1constructor(JNIEnv *env, jobject object, jstring text, jlong paint, jint width)
+JNIEXPORT jlong JNICALL Java_android_text_Layout_native_1constructor(JNIEnv *env, jobject object, jstring text, jlong paint, jint width, jboolean center)
 {
 	struct AndroidPaint *android_paint = _PTR(paint);
 	PangoLayout *layout = pango_layout_new(gtk_widget_get_pango_context(window));
 	pango_layout_set_font_description(layout, android_paint->font);
+	if (center)
+		pango_layout_set_alignment(layout, PANGO_ALIGN_CENTER);
 	const char *str = (*env)->GetStringUTFChars(env, text, NULL);
 	pango_layout_set_text(layout, str, -1);
 	(*env)->ReleaseStringUTFChars(env, text, str);
