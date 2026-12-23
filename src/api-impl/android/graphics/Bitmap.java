@@ -228,12 +228,28 @@ public final class Bitmap implements Parcelable {
 	}
 
 	public void getPixels(int[] pixels, int offset, int stride, int x, int y, int width, int height) {
-		native_get_pixels(getTexture(), pixels, offset, stride, x, y, width, height);
+		if (x < 0 || y < 0 || width < 0 || height < 0 || x > this.width - width ||
+				y > this.height - height || Math.abs((long) stride) < width)
+			throw new IllegalArgumentException();
+		if (width == 0 || height == 0)
+			return;
+		long last = offset + (height - 1L) * stride;
+		if (Math.min(offset, last) < 0 || Math.max(offset, last) > pixels.length - width)
+			throw new ArrayIndexOutOfBoundsException();
+		// GDK downloads the full texture and requires a positive stride.
+		if (width == this.width && height == this.height && stride == width) {
+			native_get_pixels(getTexture(), pixels, offset, stride, x, y, width, height);
+			return;
+		}
+		int[] data = new int[Math.multiplyExact(this.width, this.height)];
+		native_get_pixels(getTexture(), data, 0, this.width, 0, 0, this.width, this.height);
+		for (int row = 0; row < height; row++)
+			System.arraycopy(data, (y + row) * this.width + x, pixels, offset + row * stride, width);
 	}
 
 	public int getPixel(int x, int y) {
 		int[] pixels = new int[1];
-		native_get_pixels(getTexture(), pixels, 0, 1, x, y, 1, 1);
+		getPixels(pixels, 0, 1, x, y, 1, 1);
 		return pixels[0];
 	}
 
