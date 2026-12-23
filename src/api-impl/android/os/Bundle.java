@@ -793,6 +793,11 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
 		}
 	}
 
+	public <T> T getParcelable(String key, Class<T> clazz) {
+		Object value = mMap.get(key);
+		return clazz.isInstance(value) ? clazz.cast(value) : null;
+	}
+
 	/**
 	 * Returns the value associated with the given key, or null if
 	 * no mapping of the desired type exists for the given key or a null
