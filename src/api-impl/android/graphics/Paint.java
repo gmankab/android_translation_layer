@@ -107,13 +107,21 @@ public class Paint {
 		return -getTextSize();
 	}
 
-	public float measureText(char[] text, int index, int count) { return 10; }
+	public float measureText(char[] text, int index, int count) {
+		return measureText(new String(text, index, count));
+	}
 	public float measureText(String text, int start, int end) {
-		return (end - start) * getTextSize() * .6f;
+		Rect bounds = new Rect();
+		getTextBounds(text, start, end, bounds);
+		return bounds.width();
 	}
 	public float measureText(String text) {
 		return measureText(text, 0, text.length());
 	}
+	public float getRunAdvance(CharSequence text, int start, int end, int contextStart, int contextEnd, boolean isRtl, int offset) {
+		return measureText(text, start, offset);
+	}
+
 	public float measureText(CharSequence text, int start, int end) {
 		return measureText(text.toString(), start, end);
 	}
