@@ -1411,6 +1411,27 @@ public class PackageManager {
 		throw new NameNotFoundException(packageName);
 	}
 
+	public static final class PackageInfoFlags {
+		private final long value;
+
+		private PackageInfoFlags(long value) {
+			this.value = value;
+		}
+
+		public static PackageInfoFlags of(long value) {
+			return new PackageInfoFlags(value);
+		}
+
+		public long getValue() {
+			return value;
+		}
+	}
+
+	public PackageInfo getPackageInfo(String packageName, PackageInfoFlags flags) throws NameNotFoundException {
+		// PackageParser only implements the original low 32 bits.
+		return getPackageInfo(packageName, (int)flags.getValue());
+	}
+
 	/**
 	 * Map from the current package names in use on the device to whatever
 	 * the current canonical name of that package is.
