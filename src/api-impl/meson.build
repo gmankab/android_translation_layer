@@ -148,6 +148,7 @@ srcs = [
 	'android/content/pm/ComponentInfo.java',
 	'android/content/pm/ConfigurationInfo.java',
 	'android/content/pm/FeatureInfo.java',
+	'android/content/pm/InstallSourceInfo.java',
 	'android/content/pm/InstrumentationInfo.java',
 	'android/content/pm/LabeledIntent.java',
 	'android/content/pm/LauncherApps.java',

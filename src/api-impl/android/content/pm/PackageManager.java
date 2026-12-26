@@ -3208,7 +3208,12 @@ public class PackageManager {
 	 * @param packageName The name of the package to query
 	 */
 	public String getInstallerPackageName(String packageName) {
-		return "com.example.installer";
+		return null;
+	}
+
+	public InstallSourceInfo getInstallSourceInfo(String packageName) throws NameNotFoundException {
+		getApplicationInfo(packageName, 0);
+		return new InstallSourceInfo();
 	}
 
 	/**
