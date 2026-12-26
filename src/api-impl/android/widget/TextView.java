@@ -5,6 +5,7 @@ import android.atl.annotation.Export;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -370,6 +371,16 @@ public class TextView extends View {
 
 	public void setCompoundDrawablesRelative(Drawable start, Drawable top, Drawable end, Drawable bottom) {
 		setCompoundDrawables(start, top, end, bottom);
+	}
+
+	public int getLineBounds(int line, Rect bounds) {
+		Layout layout = getLayout();
+		int top = getTotalPaddingTop();
+		if (bounds != null) {
+			int left = getCompoundPaddingLeft();
+			bounds.set(left, top + layout.getLineTop(line), left + layout.getWidth(), top + layout.getLineBottom(line));
+		}
+		return top + layout.getLineBaseline(line);
 	}
 
 	public int getLineCount() { return 1; }
