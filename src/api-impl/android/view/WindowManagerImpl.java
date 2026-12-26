@@ -101,10 +101,16 @@ public class WindowManagerImpl implements WindowManager, ViewManager {
 	@Override
 	public void updateViewLayout(View view, android.view.ViewGroup.LayoutParams params) {
 		Slog.v(TAG, "updateViewLayout(" + view + ", " + params + ") called");
+		WindowManager.LayoutParams windowParams = (WindowManager.LayoutParams)params;
+		if (view.getParent() == null) {
+			Window window = view.isAttachedToWindow() ? view.native_get_window(view.widget) : null;
+			if (window != null && window.getDecorView() == view)
+				window.setAttributes(windowParams);
+			return;
+		}
 		Rect displayFrame = new Rect();
 		view.getWindowVisibleDisplayFrame(displayFrame);
 		view.internalSetDefaultMeasureSpec(View.MeasureSpec.AT_MOST | displayFrame.width(), View.MeasureSpec.AT_MOST | displayFrame.height());
-		WindowManager.LayoutParams windowParams = (WindowManager.LayoutParams)params;
 		view.setLayoutParams(params);
 		native_updateViewLayout(view.widget, windowParams.x, windowParams.y, params.width, params.height);
 	}

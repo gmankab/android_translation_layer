@@ -45,6 +45,11 @@ public class Window {
 		this.context = context;
 		decorView = new FrameLayout(context) {
 			@Override
+			public ViewGroup.LayoutParams getLayoutParams() {
+				return layout_params != null ? layout_params : getAttributes();
+			}
+
+			@Override
 			public WindowInsetsController getWindowInsetsController() {
 				return insetsController;
 			}
