@@ -727,7 +727,7 @@ public class View implements Drawable.Callback {
 	}
 
 	public interface OnUnhandledKeyEventListener {
-		// TODO
+		boolean onUnhandledKeyEvent(View view, KeyEvent event);
 	}
 
 	public interface OnFocusChangeListener {
@@ -2662,12 +2662,30 @@ public class View implements Drawable.Callback {
 		return false;
 	}
 
+	private ArrayList<OnUnhandledKeyEventListener> unhandledKeyListeners;
+
+	public void addOnUnhandledKeyEventListener(OnUnhandledKeyEventListener listener) {
+		if (unhandledKeyListeners == null)
+			unhandledKeyListeners = new ArrayList<>();
+		unhandledKeyListeners.add(listener);
+	}
+
+	public void removeOnUnhandledKeyEventListener(OnUnhandledKeyEventListener listener) {
+		if (unhandledKeyListeners != null)
+			unhandledKeyListeners.remove(listener);
+	}
+
 	@Export
 	public boolean dispatchKeyEvent(KeyEvent event) {
-		if (event.getAction() == KeyEvent.ACTION_DOWN)
-			return onKeyDown(event.getKeyCode(), event);
-		else
-			return false;
+		if (event.getAction() == KeyEvent.ACTION_DOWN && onKeyDown(event.getKeyCode(), event))
+			return true;
+		if (unhandledKeyListeners != null) {
+			for (int i = unhandledKeyListeners.size() - 1; i >= 0; i--) {
+				if (unhandledKeyListeners.get(i).onUnhandledKeyEvent(this, event))
+					return true;
+			}
+		}
+		return false;
 	}
 
 	public WindowInsets getRootWindowInsets() { return new WindowInsets(); }
