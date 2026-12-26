@@ -683,7 +683,7 @@ static void open(GtkApplication *app, GFile **files, gint nfiles, const gchar *h
 	g_signal_connect(window, "close-request", G_CALLBACK(app_exit), env);
 
 	GtkWidget *header_bar = gtk_header_bar_new();
-	GtkWidget *back_button = back_button_new();
+	GtkWidget *back_button = back_button_new(window);
 
 	gtk_header_bar_pack_start(GTK_HEADER_BAR(header_bar), back_button);
 	gtk_window_set_titlebar(GTK_WINDOW(window), header_bar);

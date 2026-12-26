@@ -156,8 +156,11 @@ void activity_window_ready(void)
 	}
 }
 
-void current_activity_back_pressed(void)
+void current_activity_back_pressed(bool allow_root_fallback)
 {
+	if (!activity_current)
+		return;
+
 	JNIEnv *env = get_jni_env();
 
 	if (J__Activity__dispatchBackInvoked(env, activity_current))
@@ -166,6 +169,11 @@ void current_activity_back_pressed(void)
 		(*env)->ExceptionDescribe(env);
 		return;
 	}
+
+	// With no registered Back action at the root, AndroidX falls back
+	// to finishing the task. Escape should leave the window open.
+	if (!allow_root_fallback && !activity_backlog->next)
+		return;
 
 	jclass current_activity_class = (*env)->GetObjectClass(env, activity_current);
 	jmethodID current_activity_on_back_pressed_method_id = (*env)->GetMethodID(env, current_activity_class, "onBackPressed", "()V");
