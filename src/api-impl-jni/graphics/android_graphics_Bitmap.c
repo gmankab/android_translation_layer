@@ -1,4 +1,6 @@
 #include <gtk/gtk.h>
+#include <turbojpeg.h>
+#include <webp/encode.h>
 
 #include "../defines.h"
 #include "../util.h"
@@ -138,6 +140,46 @@ JNIEXPORT jbyteArray JNICALL Java_android_graphics_Bitmap_native_1save_1to_1png(
 	gconstpointer data = g_bytes_get_data(bytes, &size);
 	(*env)->SetByteArrayRegion(env, result, 0, size, data);
 	g_bytes_unref(bytes);
+	return result;
+}
+
+JNIEXPORT jbyteArray JNICALL Java_android_graphics_Bitmap_native_1compress(JNIEnv *env, jclass class, jlong texture_ptr, jint quality, jboolean webp, jboolean lossless)
+{
+	GdkTexture *texture = GDK_TEXTURE(_PTR(texture_ptr));
+	int width = gdk_texture_get_width(texture);
+	int height = gdk_texture_get_height(texture);
+	GdkTextureDownloader *downloader = gdk_texture_downloader_new(texture);
+	gdk_texture_downloader_set_format(downloader, GDK_MEMORY_R8G8B8A8);
+	gsize stride;
+	GBytes *bytes = gdk_texture_downloader_download_bytes(downloader, &stride);
+	gdk_texture_downloader_free(downloader);
+	const guint8 *pixels = g_bytes_get_data(bytes, NULL);
+	guint8 *encoded = NULL;
+	size_t length = 0;
+	if (stride <= G_MAXINT && webp) {
+		length = lossless ? WebPEncodeLosslessRGBA(pixels, width, height, stride, &encoded)
+		                  : WebPEncodeRGBA(pixels, width, height, stride, quality, &encoded);
+	} else if (stride <= G_MAXINT) {
+		tjhandle encoder = tj3Init(TJINIT_COMPRESS);
+		if (encoder) {
+			if (tj3Set(encoder, TJPARAM_QUALITY, MAX(quality, 1)) ||
+			    tj3Set(encoder, TJPARAM_SUBSAMP, TJSAMP_420) ||
+			    tj3Compress8(encoder, pixels, width, stride, height, TJPF_RGBA, &encoded, &length))
+				length = 0;
+			tj3Destroy(encoder);
+		}
+	}
+	g_bytes_unref(bytes);
+	jbyteArray result = NULL;
+	if (length > 0 && length <= G_MAXINT) {
+		result = (*env)->NewByteArray(env, length);
+		if (result)
+			(*env)->SetByteArrayRegion(env, result, 0, length, (const jbyte *)encoded);
+	}
+	if (webp)
+		WebPFree(encoded);
+	else
+		tj3Free(encoded);
 	return result;
 }
 

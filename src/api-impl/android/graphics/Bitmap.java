@@ -274,13 +274,24 @@ public final class Bitmap implements Parcelable {
 	}
 
 	public boolean compress(Bitmap.CompressFormat format, int quality, OutputStream stream) throws IOException {
-		if (format == CompressFormat.PNG) {
-			stream.write(native_save_to_png(getTexture()));
-			return true;
-		} else {
-			stream.write(("fixme Bitmap.compress " + format.name()).getBytes());
-			return false;
+		if (isRecycled())
+			throw new IllegalStateException("Cannot compress a recycled bitmap");
+		if (quality < 0 || quality > 100)
+			throw new IllegalArgumentException("Quality must be between 0 and 100");
+		if (format == null || stream == null)
+			throw new NullPointerException();
+		byte[] data;
+		if (format == CompressFormat.PNG)
+			data = native_save_to_png(getTexture());
+		else {
+			boolean lossless = format == CompressFormat.WEBP_LOSSLESS ||
+					(format == CompressFormat.WEBP && quality == 100);
+			data = native_compress(getTexture(), quality, format != CompressFormat.JPEG, lossless);
 		}
+		if (data == null)
+			return false;
+		stream.write(data);
+		return true;
 	}
 
 	public void setPixels(int[] pixels, int offset, int stride, int x, int y, int width, int height) {
@@ -330,5 +341,6 @@ public final class Bitmap implements Parcelable {
 	private static native void native_get_pixels(long texture, int[] pixels, int offset, int stride, int x, int y, int width, int height);
 	private static native void native_copy_to_buffer(long texture, Buffer buffer, int memory_format, int stride);
 	private static native byte[] native_save_to_png(long texture);
+	private static native byte[] native_compress(long texture, int quality, boolean webp, boolean lossless);
 	private static native void native_set_pixels(long snapshot, int[] pixels, int offset, int stride, int x, int y, int width, int height);
 }
