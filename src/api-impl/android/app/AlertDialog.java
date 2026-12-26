@@ -151,6 +151,11 @@ public class AlertDialog extends Dialog implements DialogInterface {
 			return this;
 		}
 
+		public Builder setOnDismissListener(OnDismissListener listener) {
+			dialog.setOnDismissListener(listener);
+			return this;
+		}
+
 		public AlertDialog create() {
 			return dialog;
 		}
