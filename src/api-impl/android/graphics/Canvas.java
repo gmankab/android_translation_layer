@@ -189,6 +189,21 @@ public class Canvas {
 		drawText(new String(text), start, end, x, y, paint);
 	}
 
+	public void drawTextRun(char[] text, int index, int count, int contextIndex, int contextCount,
+	                        float x, float y, boolean isRtl, Paint paint) {
+		if (contextIndex < 0 || contextCount < 0 || contextIndex > text.length - contextCount ||
+		        index < contextIndex || count < 0 || index > contextIndex + contextCount - count)
+			throw new IndexOutOfBoundsException();
+		drawText(new String(text, index, count), x, y, paint);
+	}
+
+	public void drawTextRun(CharSequence text, int start, int end, int contextStart, int contextEnd,
+	                        float x, float y, boolean isRtl, Paint paint) {
+		if (contextStart < 0 || start < contextStart || end < start || contextEnd < end || contextEnd > text.length())
+			throw new IndexOutOfBoundsException();
+		drawText(text, start, end, x, y, paint);
+	}
+
 	public void drawTextOnPath(String text, Path path, float x_offset, float y_offset, Paint paint) {
 		Log.w("Canvas", "STUB: drawTextOnPath");
 	}
