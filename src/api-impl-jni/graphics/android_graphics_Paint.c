@@ -24,6 +24,8 @@ JNIEXPORT jlong JNICALL Java_android_graphics_Paint_native_1clone(JNIEnv *env, j
 	struct AndroidPaint *clone = g_memdup2(paint, sizeof(struct AndroidPaint));
 	clone->gsk_stroke = gsk_stroke_copy(paint->gsk_stroke);
 	clone->font = pango_font_description_copy(paint->font);
+	if (clone->gradient_stops)
+		g_array_ref(clone->gradient_stops);
 	return _INTPTR(clone);
 }
 
@@ -32,16 +34,49 @@ JNIEXPORT void JNICALL Java_android_graphics_Paint_native_1recycle(JNIEnv *env, 
 	struct AndroidPaint *paint = _PTR(paint_ptr);
 	gsk_stroke_free(paint->gsk_stroke);
 	pango_font_description_free(paint->font);
+	g_clear_pointer(&paint->gradient_stops, g_array_unref);
 	g_free(paint);
+}
+
+static GdkRGBA color_from_argb(jint color)
+{
+	return (GdkRGBA){
+		.red = ((color >> 16) & 0xFF) / 255.f,
+		.green = ((color >> 8) & 0xFF) / 255.f,
+		.blue = (color & 0xFF) / 255.f,
+		.alpha = ((color >> 24) & 0xFF) / 255.f,
+	};
+}
+
+JNIEXPORT void JNICALL Java_android_graphics_Paint_native_1set_1linear_1gradient(JNIEnv *env, jclass clazz, jlong paint_ptr, jfloat x0, jfloat y0, jfloat x1, jfloat y1, jintArray colors, jfloatArray positions, jboolean repeat)
+{
+	struct AndroidPaint *paint = _PTR(paint_ptr);
+	g_clear_pointer(&paint->gradient_stops, g_array_unref);
+	if (!colors)
+		return;
+	jsize count = (*env)->GetArrayLength(env, colors);
+	jint *argb = (*env)->GetIntArrayElements(env, colors, NULL);
+	if (!argb)
+		return;
+	jfloat *offsets = (*env)->GetFloatArrayElements(env, positions, NULL);
+	if (offsets) {
+		paint->gradient_start = GRAPHENE_POINT_INIT(x0, y0);
+		paint->gradient_end = GRAPHENE_POINT_INIT(x1, y1);
+		paint->repeat_gradient = repeat;
+		paint->gradient_stops = g_array_sized_new(FALSE, FALSE, sizeof(GskColorStop), count);
+		for (jsize i = 0; i < count; i++) {
+			GskColorStop stop = { .offset = offsets[i], .color = color_from_argb(argb[i]) };
+			g_array_append_val(paint->gradient_stops, stop);
+		}
+		(*env)->ReleaseFloatArrayElements(env, positions, offsets, JNI_ABORT);
+	}
+	(*env)->ReleaseIntArrayElements(env, colors, argb, JNI_ABORT);
 }
 
 JNIEXPORT void JNICALL Java_android_graphics_Paint_native_1set_1color(JNIEnv *env, jclass clazz, jlong paint_ptr, jint color)
 {
 	struct AndroidPaint *paint = _PTR(paint_ptr);
-	paint->color.red = ((color >> 16) & 0xFF) / 255.f;
-	paint->color.green = ((color >> 8) & 0xFF) / 255.f;
-	paint->color.blue = ((color >> 0) & 0xFF) / 255.f;
-	paint->color.alpha = ((color >> 24) & 0xFF) / 255.f;
+	paint->color = color_from_argb(color);
 }
 
 JNIEXPORT jint JNICALL Java_android_graphics_Paint_native_1get_1color(JNIEnv *env, jclass clazz, jlong paint_ptr)

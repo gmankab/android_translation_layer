@@ -59,6 +59,14 @@ JNIEXPORT void JNICALL Java_android_graphics_Paint_native_1recycle
 
 /*
  * Class:     android_graphics_Paint
+ * Method:    native_set_linear_gradient
+ * Signature: (JFFFF[I[FZ)V
+ */
+JNIEXPORT void JNICALL Java_android_graphics_Paint_native_1set_1linear_1gradient
+  (JNIEnv *, jclass, jlong, jfloat, jfloat, jfloat, jfloat, jintArray, jfloatArray, jboolean);
+
+/*
+ * Class:     android_graphics_Paint
  * Method:    native_set_color
  * Signature: (JI)V
  */

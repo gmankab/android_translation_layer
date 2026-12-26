@@ -45,21 +45,32 @@ JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawRect(JNIEnv *env, 
 	GdkSnapshot *snapshot = (GdkSnapshot *)_PTR(snapshot_ptr);
 	struct AndroidPaint *paint = _PTR(paint_ptr);
 	graphene_rect_t bounds = GRAPHENE_RECT_INIT(left, top, right - left, bottom - top);
+	bool use_opacity = (paint->gradient_stops || texture_ptr) && paint->color.alpha < 1;
 	if (paint->use_color_filter)
 		gtk_snapshot_push_color_matrix(snapshot, &paint->color_matrix, &paint->color_offset);
-	if (texture_ptr) {
+	if (use_opacity)
+		gtk_snapshot_push_opacity(snapshot, paint->color.alpha);
+	if (paint->gradient_stops) {
+		const GskColorStop *stops = (const GskColorStop *)paint->gradient_stops->data;
+		guint count = paint->gradient_stops->len;
+		if (graphene_point_equal(&paint->gradient_start, &paint->gradient_end)) {
+			gtk_snapshot_append_color(snapshot, &stops[count - 1].color, &bounds);
+		} else if (paint->repeat_gradient) {
+			gtk_snapshot_append_repeating_linear_gradient(snapshot, &bounds, &paint->gradient_start, &paint->gradient_end, stops, count);
+		} else {
+			gtk_snapshot_append_linear_gradient(snapshot, &bounds, &paint->gradient_start, &paint->gradient_end, stops, count);
+		}
+	} else if (texture_ptr) {
 		GdkTexture *texture = GDK_TEXTURE(_PTR(texture_ptr));
 		graphene_rect_t tile = GRAPHENE_RECT_INIT(0, 0, gdk_texture_get_width(texture), gdk_texture_get_height(texture));
-		if (paint->color.alpha < 1)
-			gtk_snapshot_push_opacity(snapshot, paint->color.alpha);
 		gtk_snapshot_push_repeat(snapshot, &bounds, &tile);
 		gtk_snapshot_append_texture(snapshot, texture, &tile);
 		gtk_snapshot_pop(snapshot);
-		if (paint->color.alpha < 1)
-			gtk_snapshot_pop(snapshot);
 	} else {
 		gtk_snapshot_append_color(snapshot, &paint->color, &bounds);
 	}
+	if (use_opacity)
+		gtk_snapshot_pop(snapshot);
 	if (paint->use_color_filter)
 		gtk_snapshot_pop(snapshot);
 }

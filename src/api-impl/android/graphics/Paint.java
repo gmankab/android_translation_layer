@@ -35,6 +35,7 @@ public class Paint {
 
 	public Paint(Paint paint) {
 		this.paint = native_clone(paint.paint);
+		this.shader = paint.shader;
 	}
 
 	public void setColor(int color) {
@@ -142,6 +143,14 @@ public class Paint {
 	}
 
 	public Shader setShader(Shader shader) {
+		if (shader == this.shader)
+			return shader;
+		if (shader instanceof LinearGradient) {
+			LinearGradient g = (LinearGradient)shader;
+			native_set_linear_gradient(paint, g.x0, g.y0, g.x1, g.y1, g.colors, g.positions, g.repeat);
+		} else if (this.shader instanceof LinearGradient) {
+			native_set_linear_gradient(paint, 0, 0, 0, 0, null, null, false);
+		}
 		this.shader = shader;
 		return shader;
 	}
@@ -366,8 +375,11 @@ public class Paint {
 	}
 
 	public void set(Paint paint) {
+		if (this == paint)
+			return;
 		native_recycle(this.paint);
 		this.paint = native_clone(paint.paint);
+		this.shader = paint.shader;
 	}
 
 	public boolean isFilterBitmap() { return false; }
@@ -418,6 +430,7 @@ public class Paint {
 	private static native long native_create();
 	private static native long native_clone(long paint);
 	private static native void native_recycle(long paint);
+	private static native void native_set_linear_gradient(long paint, float x0, float y0, float x1, float y1, int[] colors, float[] positions, boolean repeat);
 	private static native void native_set_color(long paint, int color);
 	private static native int native_get_color(long paint);
 	private static native void native_set_alpha(long paint, int alpha);
