@@ -10,6 +10,7 @@ public class SystemProperties {
 		if (SDK_INT_str == null)
 			SDK_INT_str = "" + Build.VERSION_CODES.GINGERBREAD;
 		properties.put("ro.build.version.sdk", SDK_INT_str);
+		properties.put("ro.build.version.codename", "REL");
 		properties.put("ro.product.brand", "google");
 		properties.put("ro.product.manufacturer", "Google");
 		properties.put("ro.product.model", "Pixel 11");

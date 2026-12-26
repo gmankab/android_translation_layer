@@ -165,6 +165,7 @@ public class Build {
 		 * values are defined in {@link Build.VERSION_CODES}.
 		 */
 		public static final int SDK_INT;
+		public static final int SDK_INT_FULL = SDK_INT * 100000;
 
 		/**
 		 * The user-visible SDK version of the framework in its raw String
@@ -279,6 +280,10 @@ public class Build {
 					return "14";
 				case VERSION_CODES.VANILLA_ICE_CREAM:
 					return "15";
+				case VERSION_CODES.BAKLAVA:
+					return "16";
+				case VERSION_CODES.CINNAMON_BUN:
+					return "17";
 				default:
 					return UNKNOWN;
 			}
@@ -1007,6 +1012,8 @@ public class Build {
 		 * Vanilla Ice Cream.
 		 */
 		public static final int VANILLA_ICE_CREAM = 35;
+		public static final int BAKLAVA = 36;
+		public static final int CINNAMON_BUN = 37;
 	}
 
 	/**
