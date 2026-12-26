@@ -388,10 +388,10 @@ public class Drawable {
 	}
 
 	public int getMinimumWidth() {
-		return 10; // FIXME
+		return Math.max(0, getIntrinsicWidth());
 	}
 	public int getMinimumHeight() {
-		return 10; // FIXME
+		return Math.max(0, getIntrinsicHeight());
 	}
 
 	protected void onBoundsChange(Rect bounds) {}
