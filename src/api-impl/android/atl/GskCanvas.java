@@ -125,7 +125,11 @@ public class GskCanvas extends DisplayListCanvas {
 		// TODO: implement xfermode using gtk_snapshot_push_composite in GTK >= 4.22
 		if (paint != null && paint.getXfermode() != null)
 			return;
-		native_drawRect(snapshot, left, top, right, bottom, paint != null ? paint.paint : default_paint.paint);
+		if (paint == null)
+			paint = default_paint;
+		Shader shader = paint.getShader();
+		long texture = shader instanceof BitmapShader ? ((BitmapShader)shader).getTextureForRect(left, top, right, bottom) : 0;
+		native_drawRect(snapshot, left, top, right, bottom, paint.paint, texture);
 	}
 
 	@Override
@@ -171,7 +175,7 @@ public class GskCanvas extends DisplayListCanvas {
 
 	protected native void native_drawBitmap(long snapshot, long texture, int x, int y, int width, int height, long paint);
 	protected native void native_drawBitmap(long snapshot, long texture, int x, int y, int width, int height, int src_x, int src_y, int src_width, int src_height, long paint);
-	protected native void native_drawRect(long snapshot, float left, float top, float right, float bottom, long paint);
+	protected native void native_drawRect(long snapshot, float left, float top, float right, float bottom, long paint, long texture);
 	protected native void native_drawPath(long snapshot, long path, int fill_rule, long paint);
 	protected native void native_translate(long snapshot, float dx, float dy);
 	protected native void native_rotate(long snapshot, float degrees);
