@@ -10,6 +10,7 @@ public final class Display {
 
 	public static int window_width = 960;
 	public static int window_height = 540;
+	static volatile int refreshRateMilliHz = 60000;
 
 	// FIXME: what do we return here?
 	// we don't want to hardcode this stuff, but at the same time the apps can cache it
@@ -43,7 +44,7 @@ public final class Display {
 	}
 
 	public float getRefreshRate() {
-		return 60; // FIXME
+		return refreshRateMilliHz / 1000f;
 	}
 
 	public long getAppVsyncOffsetNanos() {
@@ -79,6 +80,10 @@ public final class Display {
 	}
 
 	public static final class Mode {
+
+		public float getRefreshRate() {
+			return refreshRateMilliHz / 1000f;
+		}
 
 		public int getPhysicalWidth() {
 			return window_width;

@@ -22,6 +22,11 @@
 static void monitor_changed_cb(GdkSurface *surface, GdkMonitor *monitor, jobject configuration)
 {
 	JNIEnv *env = get_jni_env();
+	if (!monitor)
+		return;
+	int refresh_rate = gdk_monitor_get_refresh_rate(monitor);
+	if (refresh_rate > 0)
+		_SET_STATIC_INT_FIELD(_CACHED_CLASS(Display), "refreshRateMilliHz", refresh_rate);
 	GdkRectangle geometry;
 	gdk_monitor_get_geometry(monitor, &geometry);
 	if (!configuration)
