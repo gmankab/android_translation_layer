@@ -39,6 +39,16 @@ public class ActivityManager {
 	public static class TaskDescription {
 		public TaskDescription(String name) {}
 		public TaskDescription(String name, Bitmap icon, int color) {}
+
+		public static class Builder {
+			public Builder setBackgroundColor(int color) {
+				return this;
+			}
+
+			public TaskDescription build() {
+				return new TaskDescription(null);
+			}
+		}
 	}
 
 	public List<RunningAppProcessInfo> getRunningAppProcesses() {
