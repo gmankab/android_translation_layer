@@ -356,7 +356,8 @@ static gboolean scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdou
 	GdkEvent *event = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(controller));
 	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
 	WrapperWidget *wrapper = WRAPPER_WIDGET(widget);
-	hacky_get_cursor_position(widget, &raw_x, &raw_y);
+	if (!hacky_get_cursor_position(widget, &raw_x, &raw_y))
+		return FALSE;
 	x = raw_x, y = raw_y;
 	transform_coords_to_widget_relative(widget, &x, &y);
 
@@ -368,6 +369,7 @@ static gboolean scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdou
 	                                                  gdk_event_get_time(event), x, y, raw_x, raw_y, dx, -dy);
 
 	gboolean ret = J__View__dispatchGenericMotionEvent(env, this, motion_event);
+	(*env)->DeleteLocalRef(env, motion_event);
 	if ((*env)->ExceptionCheck(env))
 		(*env)->ExceptionDescribe(env);
 
@@ -597,13 +599,6 @@ JNIEXPORT jlong JNICALL Java_android_view_View_native_1constructor(JNIEnv *env, 
 	gtk_widget_set_name(widget, name);
 	(*env)->ReleaseStringUTFChars(env, name_jstr, name);
 
-	if (_METHOD(class, "onGenericMotionEvent", "(Landroid/view/MotionEvent;)Z") != _CACHED_METHOD(View__onGenericMotionEvent)
-	    || _METHOD(class, "dispatchGenericMotionEvent", "(Landroid/view/MotionEvent;)Z") != _CACHED_METHOD(View__dispatchGenericMotionEvent)) {
-		GtkEventController *controller = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
-
-		g_signal_connect(controller, "scroll", G_CALLBACK(scroll_cb), wrapper->jobj);
-		gtk_widget_add_controller(GTK_WIDGET(wrapper), controller);
-	}
 	if (_METHOD(class, "dispatchHoverEvent", "(Landroid/view/MotionEvent;)Z") != _CACHED_METHOD(View__dispatchHoverEvent)) {
 		GtkEventController *controller = gtk_event_controller_motion_new();
 
@@ -1014,6 +1009,12 @@ JNIEXPORT jboolean JNICALL Java_android_view_View_native_1gtkEventPropagation(JN
 JNIEXPORT void JNICALL Java_android_view_View_native_1registerTouchEventPropagation(JNIEnv *env, jobject this, jlong widget_ptr)
 {
 	GtkWidget *wrapper = gtk_widget_get_parent(GTK_WIDGET(_PTR(widget_ptr)));
+	if (WRAPPER_WIDGET(wrapper)->custom_dispatch_touch)
+		return;
 	WRAPPER_WIDGET(wrapper)->custom_dispatch_touch = TRUE;
 	_setOnTouchListener(env, this, wrapper);
+
+	GtkEventController *controller = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
+	g_signal_connect(controller, "scroll", G_CALLBACK(scroll_cb), WRAPPER_WIDGET(wrapper)->jobj);
+	gtk_widget_add_controller(wrapper, controller);
 }

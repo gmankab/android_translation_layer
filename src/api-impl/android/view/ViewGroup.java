@@ -157,6 +157,27 @@ public class ViewGroup extends View implements ViewParent, ViewManager {
 		return handled;
 	}
 
+	@Override
+	public boolean dispatchGenericMotionEvent(MotionEvent event) {
+		if (event.getAction() == MotionEvent.ACTION_SCROLL) {
+			float x = event.getX();
+			float y = event.getY();
+			for (int i = children.size() - 1; i >= 0; i--) {
+				View child = children.get(i);
+				if (!isTouchPointInView(x, y, child))
+					continue;
+				event.offsetLocation(getScrollX() - child.getX(), getScrollY() - child.getY());
+				try {
+					if (child.dispatchGenericMotionEvent(event))
+						return true;
+				} finally {
+					event.setLocation(x, y);
+				}
+			}
+		}
+		return super.dispatchGenericMotionEvent(event);
+	}
+
 	@Export
 	@Override
 	public boolean dispatchTouchEvent(MotionEvent event) {
