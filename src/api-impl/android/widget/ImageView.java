@@ -180,14 +180,12 @@ public class ImageView extends View {
 		ScaleType.CENTER_INSIDE,
 	};
 
-	public final void setColorFilter(int color, PorterDuff.Mode mode) {}
+	public final void setColorFilter(int color, PorterDuff.Mode mode) {
+		setColorFilter(new PorterDuffColorFilter(color, mode));
+	}
 
 	public void setImageTintList(ColorStateList tint) {
-		if (tint == null)
-			colorFilter = null;
-		else
-			colorFilter = new PorterDuffColorFilter(tint.getDefaultColor(), PorterDuff.Mode.SRC_IN);
-		setImageDrawable(drawable);
+		setColorFilter(tint == null ? null : new PorterDuffColorFilter(tint.getDefaultColor(), PorterDuff.Mode.SRC_IN));
 	}
 
 	public void setImageAlpha(int alpha) {}
@@ -210,16 +208,31 @@ public class ImageView extends View {
 
 	public void setCropToPadding(boolean crop) {}
 
-	public void setColorFilter(int color) {}
+	public void setColorFilter(int color) {
+		setColorFilter(color, PorterDuff.Mode.SRC_ATOP);
+	}
 
-	public void setColorFilter(ColorFilter cf) {}
+	public void setColorFilter(ColorFilter cf) {
+		if (colorFilter == cf)
+			return;
+		colorFilter = cf;
+		if (drawable != null) {
+			drawable = drawable.mutate();
+			drawable.setColorFilter(cf);
+			invalidate();
+		}
+	}
+
+	public ColorFilter getColorFilter() {
+		return colorFilter;
+	}
 
 	public Matrix getImageMatrix() {
 		return Matrix.IDENTITY_MATRIX;
 	}
 
 	public void clearColorFilter() {
-		colorFilter = null;
+		setColorFilter(null);
 	}
 
 	@Override
