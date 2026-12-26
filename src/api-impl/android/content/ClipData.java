@@ -12,6 +12,7 @@ public class ClipData {
 	}
 
 	String text;
+	String htmlText;
 
 	public ClipData(ClipDescription description, Item item) {}
 
@@ -20,6 +21,12 @@ public class ClipData {
 	public static ClipData newPlainText(CharSequence label, CharSequence text) {
 		ClipData clip = new ClipData(new ClipDescription(label, null), null);
 		clip.text = text.toString();
+		return clip;
+	}
+
+	public static ClipData newHtmlText(CharSequence label, CharSequence text, String htmlText) {
+		ClipData clip = newPlainText(label, text);
+		clip.htmlText = htmlText;
 		return clip;
 	}
 

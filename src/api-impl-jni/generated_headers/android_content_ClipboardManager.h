@@ -12,10 +12,10 @@ extern "C" {
 /*
  * Class:     android_content_ClipboardManager
  * Method:    native_set_clipboard
- * Signature: (Ljava/lang/String;)V
+ * Signature: (Ljava/lang/String;Ljava/lang/String;)V
  */
 JNIEXPORT void JNICALL Java_android_content_ClipboardManager_native_1set_1clipboard
-  (JNIEnv *, jclass, jstring);
+  (JNIEnv *, jclass, jstring, jstring);
 
 #ifdef __cplusplus
 }

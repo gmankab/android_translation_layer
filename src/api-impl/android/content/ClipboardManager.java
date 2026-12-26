@@ -78,7 +78,7 @@ public class ClipboardManager extends android.text.ClipboardManager {
 	 */
 	public void setPrimaryClip(ClipData clip) {
 		// this is not the primary clipboard in UNIX sense (not middle click paste)
-		native_set_clipboard(clip.text);
+		native_set_clipboard(clip.text, clip.htmlText);
 	}
 	/**
 	 * Returns the current primary clip on the clipboard.
@@ -126,5 +126,5 @@ public class ClipboardManager extends android.text.ClipboardManager {
 	void reportPrimaryClipChanged() {
 	}
 
-	public static native void native_set_clipboard(String text);
+	private static native void native_set_clipboard(String text, String htmlText);
 }
