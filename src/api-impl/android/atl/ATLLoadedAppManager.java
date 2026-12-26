@@ -85,7 +85,7 @@ public final class ATLLoadedAppManager {
 			}
 			File installed_apk_location = new File(ATLPaths.installed_apks_dir, packageName + ".apk");
 			if (!installed_apk_location.isFile()) {
-				if (ATLLoadedApp.play_services.contains(packageName)) {
+				if (ATLToggles.ATL_GSTUB && ATLLoadedApp.play_services.contains(packageName)) {
 					return loadGStub(packageName).pkg;
 				}
 				return null;
@@ -121,7 +121,7 @@ public final class ATLLoadedAppManager {
 			File installed_apk_location = new File(ATLPaths.installed_apks_dir, packageName + ".apk");
 			File installed_lib_location = new File(ATLPaths.app_data_dir_base, packageName + "_/lib");
 			if (!installed_apk_location.isFile()) {
-				if (ATLLoadedApp.play_services.contains(packageName)) {
+				if (ATLToggles.ATL_GSTUB && ATLLoadedApp.play_services.contains(packageName)) {
 					return loadGStub(packageName);
 				}
 				return null;

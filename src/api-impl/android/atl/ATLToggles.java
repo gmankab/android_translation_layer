@@ -2,6 +2,7 @@ package android.atl;
 
 public final class ATLToggles {
 	public static final boolean ATL_GHAX = queryBooleanToggle("ATL_GHAX", true);
+	public static final boolean ATL_GSTUB = queryBooleanToggle("ATL_GSTUB", true);
 
 	private ATLToggles() {}
 
