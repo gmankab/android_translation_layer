@@ -159,7 +159,7 @@ public class ViewGroup extends View implements ViewParent, ViewManager {
 
 	@Override
 	public boolean dispatchGenericMotionEvent(MotionEvent event) {
-		if (event.getAction() == MotionEvent.ACTION_SCROLL) {
+		if (event.getAction() == MotionEvent.ACTION_SCROLL || event.getSource() == InputDevice.SOURCE_TOUCHPAD) {
 			float x = event.getX();
 			float y = event.getY();
 			for (int i = children.size() - 1; i >= 0; i--) {

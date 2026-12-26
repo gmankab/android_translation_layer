@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 
 #include <gtk/gtk.h>
@@ -30,6 +31,7 @@ enum {
 #undef JAVA_ENUM_CLASS
 
 #define SOURCE_TOUCHSCREEN   0x1002
+#define SOURCE_TOUCHPAD      0x100008
 #define SOURCE_CLASS_POINTER 0x2
 
 #define MAX_POINTERS         50
@@ -344,7 +346,46 @@ gboolean hacky_get_cursor_position(GtkWidget *widget, double *x, double *y)
 	                                       x, y, NULL);
 }
 
-static gboolean scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdouble dy, jobject this)
+struct scroll_gesture {
+	enum { SCROLL_IDLE, SCROLL_PENDING, SCROLL_VERTICAL, SCROLL_HORIZONTAL, SCROLL_IGNORED } phase;
+	double dx, dy;
+	double x, y, raw_x, raw_y;
+};
+
+// Use generic motion so a two-finger swipe can never generate a tap or a drag
+// on a touchscreen control. Keep the pointer at the start of the gesture.
+static gboolean send_touchpad(GtkEventControllerScroll *controller, struct scroll_gesture *gesture, int action)
+{
+	JNIEnv *env = get_jni_env();
+	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
+	GdkEvent *event = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(controller));
+	jobject motion = J_new__MotionEvent__scroll(env, SOURCE_TOUCHPAD, action,
+		event ? gdk_event_get_time(event) : GDK_CURRENT_TIME, gesture->x, gesture->y,
+		gesture->raw_x, gesture->raw_y, gesture->dx, -gesture->dy);
+	gboolean handled = J__View__dispatchGenericMotionEvent(env, WRAPPER_WIDGET(widget)->jobj, motion);
+	(*env)->DeleteLocalRef(env, motion);
+	if ((*env)->ExceptionCheck(env)) {
+		(*env)->ExceptionDescribe(env);
+		return FALSE;
+	}
+	return handled;
+}
+
+static void scroll_begin(GtkEventControllerScroll *controller, struct scroll_gesture *gesture)
+{
+	if (gesture->phase == SCROLL_HORIZONTAL)
+		send_touchpad(controller, gesture, ACTION_CANCEL);
+	*gesture = (struct scroll_gesture){.phase = SCROLL_PENDING};
+}
+
+static void scroll_end(GtkEventControllerScroll *controller, struct scroll_gesture *gesture)
+{
+	if (gesture->phase == SCROLL_HORIZONTAL)
+		send_touchpad(controller, gesture, ACTION_UP);
+	gesture->phase = SCROLL_IDLE;
+}
+
+static gboolean scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdouble dy, struct scroll_gesture *gesture)
 {
 	double x;
 	double y;
@@ -356,6 +397,51 @@ static gboolean scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdou
 	GdkEvent *event = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(controller));
 	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
 	WrapperWidget *wrapper = WRAPPER_WIDGET(widget);
+	jobject this = wrapper->jobj;
+	if (!event)
+		return FALSE;
+	if (scroll_unit == GDK_SCROLL_UNIT_SURFACE && gesture->phase != SCROLL_IDLE) {
+		GdkModifierType modifiers = gdk_event_get_modifier_state(event);
+		if (modifiers & (gtk_accelerator_get_default_mod_mask() | GDK_BUTTON1_MASK |
+		                 GDK_BUTTON2_MASK | GDK_BUTTON3_MASK)) {
+			if (gesture->phase == SCROLL_HORIZONTAL)
+				send_touchpad(controller, gesture, ACTION_CANCEL);
+			gesture->phase = SCROLL_VERTICAL;
+		}
+		if (gesture->phase == SCROLL_IGNORED)
+			return FALSE;
+		if (gesture->phase == SCROLL_HORIZONTAL) {
+			gesture->dx += dx;
+			gesture->dy += dy;
+			send_touchpad(controller, gesture, ACTION_MOVE);
+			return TRUE;
+		}
+		if (gesture->phase == SCROLL_PENDING) {
+			if (!gesture->dx && !gesture->dy) {
+				if (!hacky_get_cursor_position(widget, &gesture->raw_x, &gesture->raw_y))
+					return FALSE;
+				gesture->x = gesture->raw_x;
+				gesture->y = gesture->raw_y;
+				transform_coords_to_widget_relative(widget, &gesture->x, &gesture->y);
+			}
+			gesture->dx += dx;
+			gesture->dy += dy;
+			dx = gesture->dx;
+			dy = gesture->dy;
+			// Lock the axis once per contact. Favour vertical scrolling on diagonals.
+			if (MAX(fabs(dx), fabs(dy)) < 4)
+				return TRUE;
+			if (fabs(dx) > 1.4 * fabs(dy)) {
+				gboolean handled = send_touchpad(controller, gesture, ACTION_DOWN);
+				gesture->phase = handled ? SCROLL_HORIZONTAL : SCROLL_IGNORED;
+				return handled;
+			}
+			gesture->phase = SCROLL_VERTICAL;
+		}
+		dx = 0;
+	}
+	if (!dy)
+		return FALSE;
 	if (!hacky_get_cursor_position(widget, &raw_x, &raw_y))
 		return FALSE;
 	x = raw_x, y = raw_y;
@@ -1018,7 +1104,11 @@ JNIEXPORT void JNICALL Java_android_view_View_native_1registerTouchEventPropagat
 	WRAPPER_WIDGET(wrapper)->custom_dispatch_touch = TRUE;
 	_setOnTouchListener(env, this, wrapper);
 
-	GtkEventController *controller = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
-	g_signal_connect(controller, "scroll", G_CALLBACK(scroll_cb), WRAPPER_WIDGET(wrapper)->jobj);
+	GtkEventController *controller = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES);
+	struct scroll_gesture *gesture = g_new0(struct scroll_gesture, 1);
+	g_object_set_data_full(G_OBJECT(controller), "scroll-gesture", gesture, g_free);
+	g_signal_connect(controller, "scroll-begin", G_CALLBACK(scroll_begin), gesture);
+	g_signal_connect(controller, "scroll", G_CALLBACK(scroll_cb), gesture);
+	g_signal_connect(controller, "scroll-end", G_CALLBACK(scroll_end), gesture);
 	gtk_widget_add_controller(wrapper, controller);
 }
