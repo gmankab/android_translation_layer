@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 
 /**
@@ -616,6 +617,19 @@ public final class AssetManager {
 
 	private native final int addAssetPathNative(String path);
 
+	private static boolean matchesEntry(Path file, ZipEntry entry) throws IOException {
+		if (!Files.exists(file) || Files.size(file) != entry.getSize())
+			return false;
+		CRC32 crc = new CRC32();
+		try (InputStream in = Files.newInputStream(file)) {
+			byte[] buffer = new byte[65536];
+			int count;
+			while ((count = in.read(buffer)) != -1)
+				crc.update(buffer, 0, count);
+		}
+		return crc.getValue() == entry.getCrc();
+	}
+
 	@Export
 	public static void extractFromAPK(String apk_resource_path, String path, String target) throws IOException {
 		String[] apk_paths = apk_resource_path.split(":");
@@ -635,11 +649,14 @@ public final class AssetManager {
 			Path file = Paths.get(android.os.Environment.getExternalStorageDirectory().getPath(), target);
 			for (String apk_path : apk_paths) {
 				File apk_file = new File(apk_path);
-				if (!Files.exists(file) || Files.getLastModifiedTime(file).toMillis() < Files.getLastModifiedTime(apk_file.toPath()).toMillis()) {
+				long modified = Files.getLastModifiedTime(apk_file.toPath()).toMillis();
+				if (modified == 0 || !Files.exists(file) || Files.getLastModifiedTime(file).toMillis() < modified) {
 					try (JarFile apk = new JarFile(apk_file)) {
 						ZipEntry entry = apk.getEntry(path);
 						if (entry == null)
 							continue;
+						if (modified == 0 && matchesEntry(file, entry))
+							return;
 						try (InputStream inputStream = apk.getInputStream(entry)) {
 							if (inputStream != null) {
 								Files.createDirectories(file.getParent());
