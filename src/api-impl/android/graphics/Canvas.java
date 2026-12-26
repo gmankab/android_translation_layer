@@ -585,6 +585,17 @@ public class Canvas {
 	}
 
 	public void drawColor(int color, PorterDuff.Mode mode) {
+		if (mode == PorterDuff.Mode.DST_OVER && bitmap != null) {
+			synchronized (bitmap) {
+				Bitmap result = Bitmap.createBitmap(getWidth(), getHeight(), bitmap.getConfig());
+				Canvas canvas = new Canvas(result);
+				canvas.drawColor(color);
+				canvas.drawBitmap(bitmap, 0, 0, null);
+				bitmap.transferFrom(result);
+				gsk_canvas.snapshot = bitmap.getSnapshot();
+			}
+			return;
+		}
 		Log.w("Canvas", "STUB: drawColor(" + String.format("0x%08x", color) + ", " + mode + ")");
 	}
 

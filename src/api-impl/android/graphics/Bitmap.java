@@ -48,6 +48,7 @@ public final class Bitmap implements Parcelable {
 	private long snapshot;
 	private Config config = Config.ARGB_8888;
 	private boolean hasAlpha = true;
+	private boolean premultiplied = true;
 	long bytes = 0; // used by native function AndroidBitmap_lockPixels()
 	private boolean recycled = false;
 	boolean mutable = true;
@@ -175,6 +176,7 @@ public final class Bitmap implements Parcelable {
 		this.stride = src.stride;
 		this.config = src.config;
 		this.hasAlpha = src.hasAlpha;
+		this.premultiplied = src.premultiplied;
 		this.mutable = src.mutable;
 		this.recycled = false;
 		src.texture = 0;
@@ -258,7 +260,7 @@ public final class Bitmap implements Parcelable {
 			System.out.println("copyPixelsToBuffer: format " + config.name() + " not implemented");
 			System.exit(1);
 		}
-		int format = config == Config.ARGB_8888 ? 2 /* GDK_MEMORY_R8G8B8A8_PREMULTIPLIED */ : config.gdk_memory_format;
+		int format = config == Config.ARGB_8888 && isPremultiplied() ? 2 /* GDK_MEMORY_R8G8B8A8_PREMULTIPLIED */ : config.gdk_memory_format;
 		native_copy_to_buffer(getTexture(), buffer, format, getRowBytes());
 		buffer.position(buffer.position() + getAllocationByteCount());
 	}
@@ -292,7 +294,13 @@ public final class Bitmap implements Parcelable {
 
 	public void reconfigure(int width, int height, Bitmap.Config config) {}
 
-	public void setPremultiplied(boolean premultiplied) {}
+	public void setPremultiplied(boolean premultiplied) {
+		this.premultiplied = premultiplied;
+	}
+
+	public boolean isPremultiplied() {
+		return hasAlpha && premultiplied;
+	}
 
 	public Bitmap extractAlpha() {
 		return this.copy(config, mutable);
