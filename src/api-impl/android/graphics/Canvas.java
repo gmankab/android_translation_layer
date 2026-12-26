@@ -635,8 +635,18 @@ public class Canvas {
 	}
 
 	public void drawArc(float left, float top, float right, float bottom, float startAngle, float sweepAngle, boolean includeCenter, Paint paint) {
+		if (left >= right || top >= bottom || sweepAngle == 0)
+			return;
+		if (Math.abs(sweepAngle) >= 360) {
+			drawOval(left, top, right, bottom, paint);
+			return;
+		}
 		Path path = new Path();
-		path.addArc(left, top, right, bottom, startAngle, sweepAngle);
+		path.arcTo(left, top, right, bottom, startAngle, sweepAngle, true);
+		if (includeCenter) {
+			path.lineTo((left + right) / 2, (top + bottom) / 2);
+			path.close();
+		}
 		drawPath(path, paint);
 		path.reset();
 	}
