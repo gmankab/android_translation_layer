@@ -7,13 +7,23 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#undef android_net_ConnectivityManager_RESTRICT_BACKGROUND_STATUS_DISABLED
+#define android_net_ConnectivityManager_RESTRICT_BACKGROUND_STATUS_DISABLED 1L
 /*
  * Class:     android_net_ConnectivityManager
- * Method:    registerNetworkCallback
- * Signature: (Landroid/net/NetworkRequest;Landroid/net/ConnectivityManager/NetworkCallback;)V
+ * Method:    nativeRegisterNetworkCallback
+ * Signature: (Landroid/net/ConnectivityManager/Registration;)J
  */
-JNIEXPORT void JNICALL Java_android_net_ConnectivityManager_registerNetworkCallback
-  (JNIEnv *, jobject, jobject, jobject);
+JNIEXPORT jlong JNICALL Java_android_net_ConnectivityManager_nativeRegisterNetworkCallback
+  (JNIEnv *, jclass, jobject);
+
+/*
+ * Class:     android_net_ConnectivityManager
+ * Method:    nativeUnregisterNetworkCallback
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL Java_android_net_ConnectivityManager_nativeUnregisterNetworkCallback
+  (JNIEnv *, jclass, jlong);
 
 /*
  * Class:     android_net_ConnectivityManager

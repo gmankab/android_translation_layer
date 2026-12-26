@@ -15,19 +15,27 @@ JNIEXPORT jboolean JNICALL Java_android_net_ConnectivityManager_nativeGetNetwork
 	return g_network_monitor_get_network_available(g_network_monitor_get_default());
 }
 
-static void on_network_changed(GNetworkMonitor *self, gboolean network_available, jobject callback)
+static void on_network_changed(GNetworkMonitor *self, gboolean network_available, jobject registration)
 {
 	JNIEnv *env = get_jni_env();
-	if (network_available) {
-		J__ConnectivityManager__NetworkCallback__onAvailable(env, callback, NULL);
-	} else {
-		J__ConnectivityManager__NetworkCallback__onLost(env, callback, NULL);
-	}
+	J__ConnectivityManager__Registration__run(env, registration);
 	if ((*env)->ExceptionCheck(env))
 		(*env)->ExceptionDescribe(env);
 }
 
-JNIEXPORT void JNICALL Java_android_net_ConnectivityManager_registerNetworkCallback(JNIEnv *env, jobject this, jobject request, jobject callback)
+static void release_registration(gpointer registration, GClosure *closure)
 {
-	g_signal_connect(g_network_monitor_get_default(), "network-changed", G_CALLBACK(on_network_changed), _REF(callback));
+	JNIEnv *env = get_jni_env();
+	_UNREF(registration);
+}
+
+JNIEXPORT jlong JNICALL Java_android_net_ConnectivityManager_nativeRegisterNetworkCallback(JNIEnv *env, jclass cls, jobject registration)
+{
+	return g_signal_connect_data(g_network_monitor_get_default(), "network-changed",
+		G_CALLBACK(on_network_changed), _REF(registration), release_registration, 0);
+}
+
+JNIEXPORT void JNICALL Java_android_net_ConnectivityManager_nativeUnregisterNetworkCallback(JNIEnv *env, jclass cls, jlong signal)
+{
+	g_signal_handler_disconnect(g_network_monitor_get_default(), signal);
 }

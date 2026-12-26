@@ -65,6 +65,20 @@ public final class NetworkCapabilities {
 	private long mNetworkCapabilities = DEFAULT_CAPABILITIES;
 	private long mTransportTypes;
 
+	public NetworkCapabilities() {}
+
+	public NetworkCapabilities(NetworkCapabilities source) {
+		mNetworkCapabilities = source.mNetworkCapabilities;
+		mTransportTypes = source.mTransportTypes;
+	}
+
+	boolean satisfiedBy(NetworkCapabilities network) {
+		// All requested capabilities and at least one requested transport must match.
+		return network != null &&
+			(network.mNetworkCapabilities & mNetworkCapabilities) == mNetworkCapabilities &&
+			(mTransportTypes == 0 || (network.mTransportTypes & mTransportTypes) != 0);
+	}
+
 	public boolean hasCapability(int capability) {
 		if (!isValidCapability(capability))
 			return false;
