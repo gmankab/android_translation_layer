@@ -8,6 +8,7 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 
 public class PopupWindow {
 
@@ -38,10 +39,13 @@ public class PopupWindow {
 	}
 
 	private View contentView;
+	private int width, height;
+	private ViewGroup overlayParent;
 	private Drawable background;
 	private long popover; // native pointer to GtkPopover
 	private boolean focusable;
 	private boolean touchModal;
+	private boolean outsideTouchable;
 	private OnDismissListener onDismissListener;
 
 	public interface OnDismissListener {
@@ -66,7 +70,7 @@ public class PopupWindow {
 	}
 
 	public boolean isShowing() {
-		return native_isShowing(popover);
+		return overlayParent != null || native_isShowing(popover);
 	}
 
 	public void setFocusable(boolean focusable) {
@@ -79,12 +83,11 @@ public class PopupWindow {
 	}
 
 	public void setContentView(View view) {
+		if (isShowing())
+			return;
 		contentView = view;
-		if (contentView != null) {
+		if (contentView != null)
 			contentView.setBackground(getBackground());
-			contentView.native_registerTouchEventPropagation(contentView.widget);
-		}
-		native_setContentView(popover, view == null ? 0 : view.widget);
 	}
 
 	public int getMaxAvailableHeight(View anchor, int yOffset) { return 500; }
@@ -92,12 +95,19 @@ public class PopupWindow {
 	public int getMaxAvailableHeight(View anchor, int yOffset, boolean ignoreKeyboard) { return 500; }
 
 	public void setOutsideTouchable(boolean touchable) {
-		native_setOutsideTouchable(popover, touchable);
+		outsideTouchable = touchable;
+		if (native_isShowing(popover))
+			native_setOutsideTouchable(popover, touchable);
 	}
 
 	public void setTouchInterceptor(View.OnTouchListener listener) {}
 
 	public void showAsDropDown(View anchor, int xoff, int yoff, int gravity) {
+		if (isShowing() || contentView == null)
+			return;
+		contentView.native_registerTouchEventPropagation(contentView.widget);
+		native_setContentView(popover, contentView.widget);
+		native_setOutsideTouchable(popover, outsideTouchable);
 		native_showAsDropDown(popover, anchor.widget, xoff, yoff, gravity);
 	}
 
@@ -114,7 +124,7 @@ public class PopupWindow {
 			Log.e("PopupWindow", "anchor is not attached to window");
 			return;
 		}
-		native_showAsDropDown(popover, anchor.widget, xoff, yoff, Gravity.NO_GRAVITY);
+		showAsDropDown(anchor, xoff, yoff, Gravity.NO_GRAVITY);
 	}
 
 	public void showAsDropDown(View anchor) {
@@ -122,10 +132,26 @@ public class PopupWindow {
 	}
 
 	public void showAtLocation(View parent, int gravity, int x, int y) {
-		native_showAsDropDown(popover, parent.widget, x, y, gravity);
+		if (isShowing() || contentView == null)
+			return;
+		View root = parent.getRootView();
+		if (x == 0 && y == 0 && width == ViewGroup.LayoutParams.MATCH_PARENT &&
+		    height == ViewGroup.LayoutParams.MATCH_PARENT && root instanceof FrameLayout && isTouchable()) {
+			overlayParent = (ViewGroup)root;
+			overlayParent.addView(contentView, width, height);
+			return;
+		}
+		showAsDropDown(parent, x, y, gravity);
 	}
 
 	public void dismiss() {
+		if (overlayParent != null) {
+			ViewGroup parent = overlayParent;
+			overlayParent = null;
+			parent.removeView(contentView);
+			performDismiss();
+			return;
+		}
 		native_dismiss(popover);
 	}
 
@@ -150,8 +176,8 @@ public class PopupWindow {
 
 	public void setClippingEnabled(boolean enabled) {}
 
-	/* TODO: handle LayoutParams.WRAP_CONTENT and LayoutParams.MATCH_PARENT */
 	public void setWidth(int width) {
+		this.width = width;
 		if (width < 0)
 			return;
 
@@ -159,6 +185,7 @@ public class PopupWindow {
 	}
 
 	public void setHeight(int height) {
+		this.height = height;
 		if (height < 0)
 			return;
 
@@ -166,11 +193,11 @@ public class PopupWindow {
 	}
 
 	public int getWidth() {
-		return native_getWidth(popover);
+		return width == ViewGroup.LayoutParams.MATCH_PARENT ? width : native_getWidth(popover);
 	}
 
 	public int getHeight() {
-		return native_getHeight(popover);
+		return height == ViewGroup.LayoutParams.MATCH_PARENT ? height : native_getHeight(popover);
 	}
 
 	public void update(int x, int y, int width, int height) {}
@@ -192,6 +219,7 @@ public class PopupWindow {
 
 	@Export
 	private void performDismiss() {
+		native_setOutsideTouchable(popover, false);
 		if (onDismissListener != null)
 			onDismissListener.onDismiss();
 	}
