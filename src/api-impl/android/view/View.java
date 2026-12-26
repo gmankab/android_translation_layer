@@ -1642,8 +1642,12 @@ public class View implements Drawable.Callback {
 		invalidate();
 	}
 
+	protected int computeHorizontalScrollOffset() {
+		return getScrollX();
+	}
+
 	protected int computeVerticalScrollOffset() {
-		return -1;
+		return getScrollY();
 	}
 
 	protected void onScrollChanged(int l, int t, int oldl, int oldt) {}
@@ -2386,7 +2390,13 @@ public class View implements Drawable.Callback {
 
 	public void setForegroundGravity(int gravity) { mForegroundGravity = gravity; }
 
-	public boolean canScrollVertically(int value) { return false; }
+	public boolean canScrollVertically(int direction) {
+		int range = computeVerticalScrollRange() - computeVerticalScrollExtent();
+		if (range <= 0)
+			return false;
+		int offset = computeVerticalScrollOffset();
+		return direction < 0 ? offset > 0 : offset < range - 1;
+	}
 
 	public boolean isInTouchMode() { return false; }
 
@@ -2494,7 +2504,13 @@ public class View implements Drawable.Callback {
 		return onTouchEvent(event);
 	}
 
-	public boolean canScrollHorizontally(int direction) { return false; }
+	public boolean canScrollHorizontally(int direction) {
+		int range = computeHorizontalScrollRange() - computeHorizontalScrollExtent();
+		if (range <= 0)
+			return false;
+		int offset = computeHorizontalScrollOffset();
+		return direction < 0 ? offset > 0 : offset < range - 1;
+	}
 
 	protected native boolean native_getGlobalVisibleRect(long widget, Rect visibleRect);
 
