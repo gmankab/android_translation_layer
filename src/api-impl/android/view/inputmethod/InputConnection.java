@@ -154,6 +154,8 @@ public interface InputConnection {
 	 */
 	@Export
 	public boolean deleteSurroundingText(int beforeLength, int afterLength);
+
+	public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength);
 	/**
 	 * Set composing text around the current cursor position with the given text,
 	 * and set the new cursor position.  Any composing text set previously will

@@ -132,6 +132,12 @@ public class BaseInputConnection implements InputConnection {
 	public boolean deleteSurroundingText(int beforeLength, int afterLength) {
 		return true;
 	}
+
+	@Override
+	public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+		return false;
+	}
+
 	/**
 	 * The default implementation removes the composing state from the
 	 * current editable text.  In addition, only if dummy mode, a key event is
