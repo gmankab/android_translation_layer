@@ -1968,6 +1968,8 @@ public class View implements Drawable.Callback {
 
 	public boolean removeCallbacks(Runnable action) {
 		getHandler().removeCallbacks(action);
+		if (Looper.myLooper() == Looper.getMainLooper())
+			Choreographer.getInstance().removeCallbacks(Choreographer.CALLBACK_ANIMATION, action, this);
 		return true;
 	}
 
@@ -2286,13 +2288,14 @@ public class View implements Drawable.Callback {
 	public boolean isLaidOut() { return true; }
 
 	public void postOnAnimation(Runnable action) {
-		postDelayed(action, 1000 / 60);
+		postOnAnimationDelayed(action, 0);
 	}
 
 	public void postOnAnimationDelayed(Runnable action, long delayMillis) {
-		if (delayMillis < 1000 / 60)
-			delayMillis = 1000 / 60;
-		postDelayed(action, delayMillis);
+		if (Looper.myLooper() == Looper.getMainLooper())
+			Choreographer.getInstance().postCallbackDelayed(Choreographer.CALLBACK_ANIMATION, action, this, delayMillis);
+		else
+			postDelayed(action, delayMillis);
 	}
 
 	public void setHorizontalScrollBarEnabled(boolean enabled) {}

@@ -15,6 +15,7 @@
  */
 package android.view;
 //import android.hardware.display.DisplayManagerGlobal;
+import android.atl.annotation.Export;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -115,7 +116,6 @@ public final class Choreographer {
 	private boolean mFrameScheduled;
 	private boolean mCallbacksRunning;
 	private long mLastFrameTimeNanos;
-	private long mFrameIntervalNanos;
 	/**
 	 * Callback type: Input callback.  Runs first.
 	 * @hide
@@ -137,16 +137,18 @@ public final class Choreographer {
 		mLooper = looper;
 		mHandler = new FrameHandler(looper);
 		mLastFrameTimeNanos = Long.MIN_VALUE;
-		mFrameIntervalNanos = (long)(1000000000 / getRefreshRate());
 		mCallbackQueues = new CallbackQueue[CALLBACK_LAST + 1];
 		for (int i = 0; i <= CALLBACK_LAST; i++) {
 			mCallbackQueues[i] = new CallbackQueue();
 		}
 	}
-	private static float getRefreshRate() {
-		/*DisplayInfo di = DisplayManagerGlobal.getInstance().getDisplayInfo(Display.DEFAULT_DISPLAY);*/
-		return 60 /*di.refreshRate*/; // FIXME
+	private static native boolean nativeScheduleFrame();
+
+	@Export
+	private static void dispatchVsync(long frameTimeNanos) {
+		getInstance().doFrame(frameTimeNanos, 0);
 	}
+
 	/**
 	 * Gets the choreographer for the calling thread.  Must be called from
 	 * a thread that already has a {@link android.os.Looper} associated with it.
@@ -403,6 +405,8 @@ public final class Choreographer {
 	private void scheduleFrameLocked(long now) {
 		if (!mFrameScheduled) {
 			mFrameScheduled = true;
+			if (mLooper == Looper.getMainLooper() && isRunningOnLooperThreadLocked() && nativeScheduleFrame())
+				return;
 			final long nextFrameTime = Math.max(
 			    mLastFrameTimeNanos / NANOS_PER_MS + sFrameDelay, now);
 			if (DEBUG) {
@@ -419,18 +423,19 @@ public final class Choreographer {
 			if (!mFrameScheduled) {
 				return; // no work to do
 			}
+			final long frameIntervalNanos = 1000000000000L / Display.refreshRateMilliHz;
 			startNanos = System.nanoTime();
 			final long jitterNanos = startNanos - frameTimeNanos;
-			if (jitterNanos >= mFrameIntervalNanos) {
-				final long skippedFrames = jitterNanos / mFrameIntervalNanos;
+			if (jitterNanos >= frameIntervalNanos) {
+				final long skippedFrames = jitterNanos / frameIntervalNanos;
 				if (skippedFrames >= SKIPPED_FRAME_WARNING_LIMIT) {
 					Log.i(TAG, "Skipped " + skippedFrames + " frames!  "
 					           + "The application may be doing too much work on its main thread.");
 				}
-				final long lastFrameOffset = jitterNanos % mFrameIntervalNanos;
+				final long lastFrameOffset = jitterNanos % frameIntervalNanos;
 				if (DEBUG) {
 					Log.d(TAG, "Missed vsync by " + (jitterNanos * 0.000001f) + " ms "
-					           + "which is more than the frame interval of " + (mFrameIntervalNanos * 0.000001f) + " ms!  "
+					           + "which is more than the frame interval of " + (frameIntervalNanos * 0.000001f) + " ms!  "
 					           + "Skipping " + skippedFrames + " frames and setting frame "
 					           + "time to " + (lastFrameOffset * 0.000001f) + " ms in the past.");
 				}
@@ -441,7 +446,8 @@ public final class Choreographer {
 					Log.d(TAG, "Frame time appears to be going backwards.  May be due to a "
 					           + "previously skipped frame.  Waiting for next vsync.");
 				}
-				//scheduleVsyncLocked();
+				mFrameScheduled = false;
+				scheduleFrameLocked(SystemClock.uptimeMillis());
 				return;
 			}
 			mFrameScheduled = false;
