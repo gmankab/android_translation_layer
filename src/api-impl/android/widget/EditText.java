@@ -27,9 +27,28 @@ public class EditText extends TextView {
 	protected native void native_setHint(long widget, CharSequence s);
 	protected native CharSequence native_getHint(long widget); // gtk_entry_set_placeholder_text
 
+	private static native boolean nativeReceivesTouch(long widget, float x, float y);
+	private static native void nativePlaceCursor(long widget, float x);
+	private boolean handleTap;
+
 	@Override
 	public boolean onTouchEvent(MotionEvent event) {
-		return native_gtkEventPropagation();
+		// Android can pick this editor through an overlay that intercepts the
+		// corresponding GTK event. Keep direct GTK gestures for selection.
+		int action = event.getActionMasked();
+		if (action == MotionEvent.ACTION_DOWN)
+			handleTap = !nativeReceivesTouch(widget, event.getX(), event.getY());
+		if (!handleTap)
+			return native_gtkEventPropagation();
+		if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+			handleTap = false;
+			if (action == MotionEvent.ACTION_UP && event.getX() >= 0 && event.getX() < getWidth()
+					&& event.getY() >= 0 && event.getY() < getHeight() && requestFocusFromTouch()) {
+				nativePlaceCursor(widget, event.getX());
+				performClick();
+			}
+		}
+		return true;
 	}
 
 	public Editable getText() {

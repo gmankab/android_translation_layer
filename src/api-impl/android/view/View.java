@@ -731,7 +731,7 @@ public class View implements Drawable.Callback {
 	}
 
 	public interface OnFocusChangeListener {
-		// TODO
+		void onFocusChange(View view, boolean hasFocus);
 	}
 
 	public interface OnCreateContextMenuListener {
@@ -2226,7 +2226,17 @@ public class View implements Drawable.Callback {
 
 	public void jumpDrawablesToCurrentState() {}
 
-	public void setOnFocusChangeListener(View.OnFocusChangeListener l) {}
+	private OnFocusChangeListener focusChangeListener;
+
+	public void setOnFocusChangeListener(OnFocusChangeListener listener) {
+		focusChangeListener = listener;
+	}
+
+	@Export
+	public void dispatchFocusChange(boolean focused) {
+		if (focusChangeListener != null)
+			focusChangeListener.onFocusChange(this, focused);
+	}
 
 	public boolean hasWindowFocus() { return true; }
 
@@ -2932,7 +2942,7 @@ public class View implements Drawable.Callback {
 
 	public float getCameraDistance() { return 0; }
 
-	public OnFocusChangeListener getOnFocusChangeListener() { return null; }
+	public OnFocusChangeListener getOnFocusChangeListener() { return focusChangeListener; }
 
 	public int getTextDirection() { return 0; /* TEXT_DIRECTION_INHERIT */ }
 
