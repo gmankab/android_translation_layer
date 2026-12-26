@@ -1918,6 +1918,10 @@ public class PackageManager {
 		}
 	}
 
+	public boolean isPermissionRevokedByPolicy(String permissionName, String packageName) {
+		return false;
+	}
+
 	/**
 	 * Add a new dynamic permission to the system.  For this to work, your
 	 * package must have defined a permission tree through the
