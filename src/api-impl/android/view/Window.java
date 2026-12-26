@@ -35,6 +35,7 @@ public class Window {
 
 	public long native_window;
 	private ViewGroup decorView;
+	private final InsetsController insetsController = new InsetsController();
 
 	private Window.Callback callback;
 	private Context context;
@@ -42,7 +43,12 @@ public class Window {
 	public Window(Context context, Window.Callback callback) {
 		this.callback = callback;
 		this.context = context;
-		decorView = new FrameLayout(context);
+		decorView = new FrameLayout(context) {
+			@Override
+			public WindowInsetsController getWindowInsetsController() {
+				return insetsController;
+			}
+		};
 		// DecorView grabs all touch events and propagates them in Java
 		decorView.native_registerTouchEventPropagation(decorView.widget);
 		decorView.setId(android.R.id.content);
@@ -185,7 +191,7 @@ public class Window {
 	public void setDecorFitsSystemWindows(boolean fits) {}
 
 	public WindowInsetsController getInsetsController() {
-		return new InsetsController();
+		return insetsController;
 	}
 
 	public void setStatusBarContrastEnforced(boolean enforced) {}
