@@ -94,6 +94,10 @@ public class NotificationManager {
 		return true;
 	}
 
+	public boolean canUseFullScreenIntent() {
+		return false;
+	}
+
 	public void deleteNotificationChannel(String channelId) {}
 
 	public void createNotificationChannelGroups(List<NotificationChannelGroup> groups) {}
