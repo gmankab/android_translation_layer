@@ -127,9 +127,18 @@ public class GskCanvas extends DisplayListCanvas {
 			return;
 		if (paint == null)
 			paint = default_paint;
-		Shader shader = paint.getShader();
-		long texture = shader instanceof BitmapShader ? ((BitmapShader)shader).getTextureForRect(left, top, right, bottom) : 0;
-		native_drawRect(snapshot, left, top, right, bottom, paint.paint, texture);
+		if (paint.getShader() instanceof BitmapShader)
+			drawBitmapShader(left, top, right, bottom, 0, 0, paint);
+		else
+			native_drawRect(snapshot, left, top, right, bottom, paint.paint);
+	}
+
+	private void drawBitmapShader(float left, float top, float right, float bottom, float rx, float ry, Paint paint) {
+		BitmapShader shader = (BitmapShader)paint.getShader();
+		long texture = shader.getTexture();
+		if (texture != 0 && right > left && bottom > top)
+			native_drawBitmapShader(snapshot, left, top, right, bottom, rx, ry, paint.paint, texture,
+			                        shader.getNativeMatrix(), shader.repeatX(), shader.repeatY());
 	}
 
 	@Override
@@ -155,6 +164,10 @@ public class GskCanvas extends DisplayListCanvas {
 
 	@Override
 	public void drawRoundRect(float left, float top, float right, float bottom, float rx, float ry, Paint paint) {
+		if (paint != null && paint.getShader() instanceof BitmapShader) {
+			drawBitmapShader(left, top, right, bottom, rx, ry, paint);
+			return;
+		}
 		native_drawRoundRect(snapshot, left, top, right, bottom, rx, ry, paint != null ? paint.paint : default_paint.paint);
 	}
 
@@ -175,7 +188,10 @@ public class GskCanvas extends DisplayListCanvas {
 
 	protected native void native_drawBitmap(long snapshot, long texture, int x, int y, int width, int height, long paint);
 	protected native void native_drawBitmap(long snapshot, long texture, int x, int y, int width, int height, int src_x, int src_y, int src_width, int src_height, long paint);
-	protected native void native_drawRect(long snapshot, float left, float top, float right, float bottom, long paint, long texture);
+	protected native void native_drawRect(long snapshot, float left, float top, float right, float bottom, long paint);
+	private static native void native_drawBitmapShader(long snapshot, float left, float top, float right, float bottom,
+	                                                 float rx, float ry, long paint, long texture, long matrix,
+	                                                 boolean repeatX, boolean repeatY);
 	protected native void native_drawPath(long snapshot, long path, int fill_rule, long paint);
 	protected native void native_translate(long snapshot, float dx, float dy);
 	protected native void native_rotate(long snapshot, float degrees);

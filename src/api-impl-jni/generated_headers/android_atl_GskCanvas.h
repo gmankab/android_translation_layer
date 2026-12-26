@@ -35,6 +35,14 @@ JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawRect
 
 /*
  * Class:     android_atl_GskCanvas
+ * Method:    native_drawBitmapShader
+ * Signature: (JFFFFFFJJJZZ)V
+ */
+JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawBitmapShader
+  (JNIEnv *, jclass, jlong, jfloat, jfloat, jfloat, jfloat, jfloat, jfloat, jlong, jlong, jlong, jboolean, jboolean);
+
+/*
+ * Class:     android_atl_GskCanvas
  * Method:    native_drawPath
  * Signature: (JJIJ)V
  */

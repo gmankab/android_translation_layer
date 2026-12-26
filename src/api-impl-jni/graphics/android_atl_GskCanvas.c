@@ -40,12 +40,59 @@ JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawBitmap__JJIIIIIIII
 	gtk_snapshot_pop(snapshot);
 }
 
-JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawRect(JNIEnv *env, jclass this_class, jlong snapshot_ptr, jfloat left, jfloat top, jfloat right, jfloat bottom, jlong paint_ptr, jlong texture_ptr)
+JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawBitmapShader(JNIEnv *env, jclass cls,
+		jlong snapshot_ptr, jfloat left, jfloat top, jfloat right, jfloat bottom, jfloat rx, jfloat ry,
+		jlong paint_ptr, jlong texture_ptr, jlong matrix_ptr, jboolean repeat_x, jboolean repeat_y)
+{
+	GtkSnapshot *snapshot = GTK_SNAPSHOT(_PTR(snapshot_ptr));
+	GdkTexture *texture = GDK_TEXTURE(_PTR(texture_ptr));
+	const graphene_matrix_t *matrix = _PTR(matrix_ptr);
+	graphene_rect_t bounds = GRAPHENE_RECT_INIT(left, top, right - left, bottom - top);
+	graphene_rect_t tile = GRAPHENE_RECT_INIT(0, 0, gdk_texture_get_width(texture), gdk_texture_get_height(texture));
+	graphene_rect_t coverage = bounds;
+	if (matrix && (repeat_x || repeat_y)) {
+		graphene_matrix_t inverse;
+		if (!graphene_matrix_inverse(matrix, &inverse))
+			return;
+		graphene_matrix_transform_bounds(&inverse, &bounds, &coverage);
+	}
+
+	// Clip in canvas coordinates. Only the sampled image follows the shader matrix.
+	if (rx > 0 && ry > 0) {
+		GskRoundedRect clip;
+		graphene_size_t radius = GRAPHENE_SIZE_INIT(rx, ry);
+		gsk_rounded_rect_init(&clip, &bounds, &radius, &radius, &radius, &radius);
+		gtk_snapshot_push_rounded_clip(snapshot, &clip);
+	} else {
+		gtk_snapshot_push_clip(snapshot, &bounds);
+	}
+	gtk_snapshot_save(snapshot);
+	if (matrix)
+		gtk_snapshot_transform_matrix(snapshot, matrix);
+	if (repeat_x || repeat_y) {
+		if (!repeat_x) {
+			coverage.origin.x = 0;
+			coverage.size.width = tile.size.width;
+		}
+		if (!repeat_y) {
+			coverage.origin.y = 0;
+			coverage.size.height = tile.size.height;
+		}
+		gtk_snapshot_push_repeat(snapshot, &coverage, &tile);
+	}
+	draw_bitmap(snapshot, texture, &tile, _PTR(paint_ptr));
+	if (repeat_x || repeat_y)
+		gtk_snapshot_pop(snapshot);
+	gtk_snapshot_restore(snapshot);
+	gtk_snapshot_pop(snapshot);
+}
+
+JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawRect(JNIEnv *env, jclass this_class, jlong snapshot_ptr, jfloat left, jfloat top, jfloat right, jfloat bottom, jlong paint_ptr)
 {
 	GdkSnapshot *snapshot = (GdkSnapshot *)_PTR(snapshot_ptr);
 	struct AndroidPaint *paint = _PTR(paint_ptr);
 	graphene_rect_t bounds = GRAPHENE_RECT_INIT(left, top, right - left, bottom - top);
-	bool use_opacity = (paint->gradient_stops || texture_ptr) && paint->color.alpha < 1;
+	bool use_opacity = paint->gradient_stops && paint->color.alpha < 1;
 	if (paint->use_color_filter)
 		gtk_snapshot_push_color_matrix(snapshot, &paint->color_matrix, &paint->color_offset);
 	if (use_opacity)
@@ -60,12 +107,6 @@ JNIEXPORT void JNICALL Java_android_atl_GskCanvas_native_1drawRect(JNIEnv *env, 
 		} else {
 			gtk_snapshot_append_linear_gradient(snapshot, &bounds, &paint->gradient_start, &paint->gradient_end, stops, count);
 		}
-	} else if (texture_ptr) {
-		GdkTexture *texture = GDK_TEXTURE(_PTR(texture_ptr));
-		graphene_rect_t tile = GRAPHENE_RECT_INIT(0, 0, gdk_texture_get_width(texture), gdk_texture_get_height(texture));
-		gtk_snapshot_push_repeat(snapshot, &bounds, &tile);
-		gtk_snapshot_append_texture(snapshot, texture, &tile);
-		gtk_snapshot_pop(snapshot);
 	} else {
 		gtk_snapshot_append_color(snapshot, &paint->color, &bounds);
 	}
