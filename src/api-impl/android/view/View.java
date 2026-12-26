@@ -2613,6 +2613,16 @@ public class View implements Drawable.Callback {
 
 	public void setTooltipText(CharSequence tooltip) {}
 
+	private String[] autofillHints;
+
+	public void setAutofillHints(String... hints) {
+		autofillHints = hints == null || hints.length == 0 ? null : hints;
+	}
+
+	public String[] getAutofillHints() {
+		return autofillHints;
+	}
+
 	public int getImportantForAutofill() { return 0; }
 
 	public void setImportantForAutofill(int flag) {}
