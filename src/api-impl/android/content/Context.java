@@ -76,6 +76,8 @@ import java.security.Security;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 public abstract class Context {
 	private final static String TAG = "Context";
@@ -189,6 +191,18 @@ public abstract class Context {
 
 	public Looper getMainLooper() {
 		return Looper.getMainLooper();
+	}
+
+	public Executor getMainExecutor() {
+		return new Executor() {
+			private final Handler handler = new Handler(getMainLooper());
+
+			@Override
+			public void execute(Runnable command) {
+				if (!handler.post(command))
+					throw new RejectedExecutionException("Main looper is shutting down");
+			}
+		};
 	}
 
 	@Export
