@@ -263,11 +263,27 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setTextColor
 
 /*
  * Class:     android_widget_TextView
+ * Method:    native_setAlignment
+ * Signature: (JFF)V
+ */
+JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setAlignment
+  (JNIEnv *, jclass, jlong, jfloat, jfloat);
+
+/*
+ * Class:     android_widget_TextView
  * Method:    native_setCompoundDrawables
  * Signature: (JJJJJ)V
  */
 JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setCompoundDrawables
   (JNIEnv *, jobject, jlong, jlong, jlong, jlong, jlong);
+
+/*
+ * Class:     android_widget_TextView
+ * Method:    native_applyLabelStyle
+ * Signature: (JLandroid/text/Layout;)V
+ */
+JNIEXPORT void JNICALL Java_android_widget_TextView_native_1applyLabelStyle
+  (JNIEnv *, jclass, jlong, jobject);
 
 #ifdef __cplusplus
 }

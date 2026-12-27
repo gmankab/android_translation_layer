@@ -41,6 +41,17 @@ public class Layout {
 		layout = native_constructor(str, paint.paint, width, align == Alignment.ALIGN_CENTER);
 	}
 
+	@SuppressWarnings("deprecation")
+	@Override
+	protected void finalize() throws Throwable {
+		try {
+			if (layout != 0)
+				native_free(layout);
+		} finally {
+			super.finalize();
+		}
+	}
+
 	public int getLineCount() {
 		return native_get_line_count(layout);
 	}

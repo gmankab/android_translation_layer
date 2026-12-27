@@ -40,7 +40,7 @@ public class TextView extends View {
 	private boolean include_padding = false;
 	private int break_strategy = 0 /*BREAK_STRATEGY_SIMPLE*/;
 	private int hyphenation_frequency = 0 /*HYPHENATION_FREQUENCY_NONE*/;
-	private int gravity = Gravity.CENTER;
+	private int gravity = Gravity.START | Gravity.TOP;
 	private OnEditorActionListener onEditorActionListener;
 	private ArrayList<TextWatcher> textChangeListeners;
 
@@ -117,6 +117,7 @@ public class TextView extends View {
 
 	public void setText(CharSequence text, BufferType type) {
 		this.text = text == null ? "" : text;
+		textLayout = null;
 		native_setText(text != null ? text.toString() : null);
 
 		if (text instanceof android.text.Spanned)
@@ -315,8 +316,8 @@ public class TextView extends View {
 		return gravity;
 	}
 
-	public int getCompoundPaddingTop() { return 0; }
-	public int getCompoundPaddingBottom() { return 0; }
+	public int getCompoundPaddingTop() { return getPaddingTop(); }
+	public int getCompoundPaddingBottom() { return getPaddingBottom(); }
 
 	public CharSequence getText() {
 		return text;
@@ -375,7 +376,7 @@ public class TextView extends View {
 
 	public int getLineBounds(int line, Rect bounds) {
 		Layout layout = getLayout();
-		int top = getTotalPaddingTop();
+		int top = getCompoundPaddingTop() + verticalOffset(layout, false);
 		if (bounds != null) {
 			int left = getCompoundPaddingLeft();
 			bounds.set(left, top + layout.getLineTop(line), left + layout.getWidth(), top + layout.getLineBottom(line));
@@ -383,7 +384,7 @@ public class TextView extends View {
 		return top + layout.getLineBaseline(line);
 	}
 
-	public int getLineCount() { return 1; }
+	public int getLineCount() { return getLayout().getLineCount(); }
 
 	public URLSpan[] getUrls() { return new URLSpan[0]; }
 
@@ -418,8 +419,20 @@ public class TextView extends View {
 		SPANNABLE,
 	}
 
+	private static native void native_applyLabelStyle(long widget, Layout layout);
+	private Layout textLayout;
+
 	public Layout getLayout() {
-		return new BoringLayout(getText(), getPaint(), getWidth(), Layout.Alignment.ALIGN_NORMAL, 1, 0, new BoringLayout.Metrics(), false);
+		int width = Math.max(0, getWidth() - getCompoundPaddingLeft() - getCompoundPaddingRight());
+		Layout.Alignment alignment = getLayoutAlignment();
+		CharSequence value = getText();
+		// A single draw can query the layout, both line bounds and the padding.
+		if (textLayout == null || !TextUtils.equals(textLayout.getText(), value) || textLayout.getWidth() != width ||
+		    textLayout.getAlignment() != alignment || textLayout.getPaint() != getPaint()) {
+			textLayout = new BoringLayout(value, getPaint(), width, alignment, 1, 0, new BoringLayout.Metrics(), false);
+		}
+		native_applyLabelStyle(widget, textLayout);
+		return textLayout;
 	}
 
 	public int getCurrentTextColor() {
@@ -428,9 +441,9 @@ public class TextView extends View {
 
 	public void setSingleLine(boolean singleLine) {}
 
-	public int getCompoundPaddingLeft() { return 0; }
+	public int getCompoundPaddingLeft() { return getPaddingLeft(); }
 
-	public int getCompoundPaddingRight() { return 0; }
+	public int getCompoundPaddingRight() { return getPaddingRight(); }
 
 	public void setHint(int resId) {
 		setHint(getContext().getResources().getText(resId));
@@ -546,13 +559,20 @@ public class TextView extends View {
 		System.out.println("ERROR: " + error);
 	}
 
-	public int getTotalPaddingLeft() { return 0; }
+	private int verticalOffset(Layout layout, boolean bottom) {
+		int space = Math.max(0, getHeight() - getCompoundPaddingTop() - getCompoundPaddingBottom() - layout.getHeight());
+		int vertical = gravity & Gravity.VERTICAL_GRAVITY_MASK;
+		int above = vertical == Gravity.BOTTOM ? space : vertical == Gravity.CENTER_VERTICAL ? space / 2 : 0;
+		return bottom ? space - above : above;
+	}
 
-	public int getTotalPaddingTop() { return 0; }
+	public int getTotalPaddingLeft() { return getCompoundPaddingLeft(); }
 
-	public int getTotalPaddingRight() { return 0; }
+	public int getTotalPaddingTop() { return getCompoundPaddingTop() + verticalOffset(getLayout(), false); }
 
-	public int getTotalPaddingBottom() { return 0; }
+	public int getTotalPaddingRight() { return getCompoundPaddingRight(); }
+
+	public int getTotalPaddingBottom() { return getCompoundPaddingBottom() + verticalOffset(getLayout(), true); }
 
 	public int getImeOptions() { return 0; }
 
@@ -600,6 +620,7 @@ public class TextView extends View {
 	private Layout.Alignment getLayoutAlignment() {
 		Layout.Alignment alignment;
 		switch (getTextAlignment()) {
+			case TEXT_ALIGNMENT_INHERIT:
 			case TEXT_ALIGNMENT_GRAVITY:
 				switch (gravity & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) {
 					case Gravity.START:
@@ -637,9 +658,6 @@ public class TextView extends View {
 			case TEXT_ALIGNMENT_VIEW_END:
 				alignment = (getLayoutDirection() == LAYOUT_DIRECTION_RTL) ? Layout.Alignment.ALIGN_LEFT : Layout.Alignment.ALIGN_RIGHT;
 				break;
-			case TEXT_ALIGNMENT_INHERIT:
-				// This should never happen as we have already resolved the text alignment
-				// but better safe than sorry so we just fall through
 			default:
 				alignment = Layout.Alignment.ALIGN_NORMAL;
 				break;

@@ -80,6 +80,21 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setAlignment(JNIEnv 
 	GtkLabel *label = box_get_label(env, box);
 	gtk_label_set_xalign(label, x);
 	gtk_label_set_yalign(label, y);
+	gtk_label_set_justify(label, x == .5f ? GTK_JUSTIFY_CENTER : x == 1.f ? GTK_JUSTIFY_RIGHT : GTK_JUSTIFY_LEFT);
+}
+
+JNIEXPORT void JNICALL Java_android_widget_TextView_native_1applyLabelStyle(JNIEnv *env, jclass cls, jlong widget, jobject layout)
+{
+	GtkWidget *box = _PTR(widget);
+	if (!GTK_IS_BOX(box))
+		return;
+	GtkLabel *label = box_get_label(env, box);
+	PangoLayout *source = gtk_label_get_layout(label);
+	PangoLayout *target = _PTR(_GET_LONG_FIELD(layout, "layout"));
+	// Use the same font, size attributes and wrapping as the visible GTK label.
+	pango_layout_set_font_description(target, pango_context_get_font_description(pango_layout_get_context(source)));
+	pango_layout_set_attributes(target, pango_layout_get_attributes(source));
+	pango_layout_set_wrap(target, pango_layout_get_wrap(source));
 }
 
 JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, jobject this, jfloat size)
