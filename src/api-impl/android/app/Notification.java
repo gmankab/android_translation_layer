@@ -1,6 +1,7 @@
 package android.app;
 
 import android.content.Context;
+import android.content.LocusId;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
@@ -50,7 +51,7 @@ public class Notification implements Parcelable {
 
 	public AudioAttributes audioAttributes;
 
-	public Bundle extras;
+	public Bundle extras = new Bundle();
 
 	public String category;
 
@@ -61,12 +62,26 @@ public class Notification implements Parcelable {
 	String iconPath;
 	boolean ongoing;
 	Style style;
+	private String channelId;
+	private String group;
+	private String shortcutId;
+	private LocusId locusId;
+	private boolean allowContextualActions = true;
+	private BubbleMetadata bubbleMetadata;
 
 	public String toString() {
 		return "Notification [" + title + ", " + text + ", " + actions + "]";
 	}
 
-	public String getGroup() { return null; }
+	public String getChannelId() { return channelId; }
+	public String getGroup() { return group; }
+	public String getShortcutId() { return shortcutId; }
+	public LocusId getLocusId() { return locusId; }
+	public boolean getAllowSystemGeneratedContextualActions() { return allowContextualActions; }
+	public BubbleMetadata getBubbleMetadata() { return bubbleMetadata; }
+
+	// AndroidX passes null here even on systems without notification bubbles.
+	public static final class BubbleMetadata {}
 
 	public static class Builder {
 		private final Context mContext;
@@ -77,11 +92,20 @@ public class Notification implements Parcelable {
 			notification = new Notification();
 		}
 
-		public Builder(Context context, String tag) {
+		public Builder(Context context, String channelId) {
 			this(context);
+			notification.channelId = channelId;
 		}
 
-		public Builder setWhen(long when) { return this; }
+		public Builder setChannelId(String channelId) {
+			notification.channelId = channelId;
+			return this;
+		}
+
+		public Builder setWhen(long when) {
+			notification.when = when;
+			return this;
+		}
 
 		public Builder setSmallIcon(int icon, int level) {
 			notification.iconPath = mContext.getString(icon);
@@ -144,13 +168,19 @@ public class Notification implements Parcelable {
 
 		public Builder setLocalOnly(boolean localOnly) { return this; }
 
-		public Builder setGroup(String group) { return this; }
+		public Builder setGroup(String group) {
+			notification.group = group;
+			return this;
+		}
 
 		public Builder setSortKey(String sortKey) { return this; }
 
 		public Builder setGroupSummary(boolean isGroupSummary) { return this; }
 
-		public Builder setCategory(String category) { return this; }
+		public Builder setCategory(String category) {
+			notification.category = category;
+			return this;
+		}
 
 		public Builder setColor(int argb) { return this; }
 
@@ -173,7 +203,31 @@ public class Notification implements Parcelable {
 			return this;
 		}
 
-		public Builder setExtras(Bundle extras) { return this; }
+		public Builder setExtras(Bundle extras) {
+			notification.extras = extras == null ? new Bundle() : new Bundle(extras);
+			return this;
+		}
+
+		public Builder addPerson(String uri) { return this; }
+
+		public Builder addPerson(Person person) { return this; }
+
+		public Builder setAllowSystemGeneratedContextualActions(boolean allow) {
+			notification.allowContextualActions = allow;
+			return this;
+		}
+
+		public Builder setBubbleMetadata(BubbleMetadata metadata) {
+			notification.bubbleMetadata = metadata;
+			return this;
+		}
+
+		public Builder setLocusId(LocusId id) {
+			notification.locusId = id;
+			return this;
+		}
+
+		public Builder setShortCriticalText(String text) { return this; }
 
 		public Builder setLargeIcon(Icon icon) { return this; }
 
@@ -183,7 +237,10 @@ public class Notification implements Parcelable {
 
 		public Builder setSettingsText(CharSequence settingsText) { return this; }
 
-		public Builder setShortcutId(String shortcutId) { return this; }
+		public Builder setShortcutId(String shortcutId) {
+			notification.shortcutId = shortcutId;
+			return this;
+		}
 
 		public Builder setTimeoutAfter(long timeout) { return this; }
 
@@ -195,7 +252,11 @@ public class Notification implements Parcelable {
 
 		public Builder setTicker(CharSequence tickerText) { return this; }
 
-		public Builder addExtras(Bundle bundle) { return this; }
+		public Builder addExtras(Bundle bundle) {
+			if (bundle != null)
+				notification.extras.putAll(bundle);
+			return this;
+		}
 
 		public Notification build() {
 			return notification;

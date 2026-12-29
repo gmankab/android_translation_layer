@@ -32,6 +32,10 @@ public class NotificationManager {
 			return;
 		}
 
+		NotificationChannel channel = getNotificationChannel(notification.getChannelId(), notification.getShortcutId());
+		if (channel != null && channel.getImportance() == IMPORTANCE_NONE)
+			return;
+
 		long builder = nativeInitBuilder();
 		for (Notification.Action action : notification.actions) {
 			int intentType = -1;
