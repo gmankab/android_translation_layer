@@ -38,6 +38,9 @@ public class NotificationManager {
 
 		long builder = nativeInitBuilder();
 		for (Notification.Action action : notification.actions) {
+			// A desktop button cannot collect a reply or authenticate the user.
+			if (action.getRemoteInputs() != null || action.isAuthenticationRequired())
+				continue;
 			int intentType = -1;
 			Intent intent = null;
 			if (action.intent != null) {

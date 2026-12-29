@@ -268,6 +268,25 @@ public class Notification implements Parcelable {
 		int icon;
 		String title;
 		PendingIntent intent;
+		private final Bundle extras = new Bundle();
+		private final List<RemoteInput> remoteInputs = new ArrayList<>();
+		private boolean allowGeneratedReplies = true;
+		private boolean contextual;
+		private boolean authenticationRequired;
+		private int semanticAction;
+		private int emphasisHint;
+		private int styleHint;
+
+		public Bundle getExtras() { return extras; }
+		public RemoteInput[] getRemoteInputs() {
+			return remoteInputs.isEmpty() ? null : remoteInputs.toArray(new RemoteInput[0]);
+		}
+		public boolean getAllowGeneratedReplies() { return allowGeneratedReplies; }
+		public boolean isContextual() { return contextual; }
+		public boolean isAuthenticationRequired() { return authenticationRequired; }
+		public int getSemanticAction() { return semanticAction; }
+		public int getEmphasisHint() { return emphasisHint; }
+		public int getStyleHint() { return styleHint; }
 
 		public String toString() {
 			return "Action [" + icon + ", " + title + ", " + intent + "]";
@@ -287,11 +306,46 @@ public class Notification implements Parcelable {
 				this(0, title, intent);
 			}
 
-			public Builder addExtras(Bundle extras) { return this; }
+			public Builder addExtras(Bundle extras) {
+				if (extras != null)
+					action.extras.putAll(extras);
+				return this;
+			}
 
-			public Builder addRemoteInput(RemoteInput remoteInput) { return this; }
+			public Builder addRemoteInput(RemoteInput remoteInput) {
+				action.remoteInputs.add(remoteInput);
+				return this;
+			}
 
-			public Builder setAllowGeneratedReplies(boolean allowGeneratedReplies) { return this; }
+			public Builder setAllowGeneratedReplies(boolean allow) {
+				action.allowGeneratedReplies = allow;
+				return this;
+			}
+
+			public Builder setSemanticAction(int semanticAction) {
+				action.semanticAction = semanticAction;
+				return this;
+			}
+
+			public Builder setContextual(boolean contextual) {
+				action.contextual = contextual;
+				return this;
+			}
+
+			public Builder setAuthenticationRequired(boolean required) {
+				action.authenticationRequired = required;
+				return this;
+			}
+
+			public Builder setEmphasisHint(int hint) {
+				action.emphasisHint = hint;
+				return this;
+			}
+
+			public Builder setStyleHint(int hint) {
+				action.styleHint = hint;
+				return this;
+			}
 
 			public Action build() {
 				return action;
