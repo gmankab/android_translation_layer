@@ -26,10 +26,10 @@ JNIEXPORT jlong JNICALL Java_android_graphics_drawable_NinePatchDrawable_nativeC
 /*
  * Class:     android_graphics_drawable_NinePatchDrawable
  * Method:    nativeSetTint
- * Signature: (JI)V
+ * Signature: (JIZZ)Z
  */
-JNIEXPORT void JNICALL Java_android_graphics_drawable_NinePatchDrawable_nativeSetTint
-  (JNIEnv *, jobject, jlong, jint);
+JNIEXPORT jboolean JNICALL Java_android_graphics_drawable_NinePatchDrawable_nativeSetTint
+  (JNIEnv *, jobject, jlong, jint, jboolean, jboolean);
 
 #ifdef __cplusplus
 }

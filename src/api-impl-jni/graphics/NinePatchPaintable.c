@@ -25,18 +25,24 @@ static void ninepatch_paintable_snapshot(GdkPaintable *paintable, GdkSnapshot *s
 
 		graphene_rect_t rect;
 		GdkRGBA rgba;
-		if (ninepatch->tint) {
+		if (ninepatch->has_tint) {
 			graphene_matrix_t color_matrix;
 			graphene_vec4_t color_offset;
+			float r = ((ninepatch->tint >> 16) & 0xff) / 255.f;
+			float g = ((ninepatch->tint >> 8) & 0xff) / 255.f;
+			float b = (ninepatch->tint & 0xff) / 255.f;
+			float a = (ninepatch->tint >> 24) / 255.f;
+			// MULTIPLY keeps shading such as a popup's black shadow. SRC_IN replaces the RGB.
+			gboolean multiply = ninepatch->multiply;
 			/* clang-format off */
 			graphene_matrix_init_from_float(&color_matrix, (float[]){
-				0, 0, 0, 0,
-				0, 0, 0, 0,
-				0, 0, 0, 0,
-				0, 0, 0, ((ninepatch->tint >> 24) & 0xFF) / 255.f,
+				multiply ? r : 0, 0, 0, 0,
+				0, multiply ? g : 0, 0, 0,
+				0, 0, multiply ? b : 0, 0,
+				0, 0, 0, a,
 			});
 			/* clang-format on */
-			graphene_vec4_init(&color_offset, ((ninepatch->tint >> 16) & 0xFF) / 255.f, ((ninepatch->tint >> 8) & 0xFF) / 255.f, ((ninepatch->tint >> 0) & 0xFF) / 255.f, 0);
+			graphene_vec4_init(&color_offset, multiply ? 0 : r, multiply ? 0 : g, multiply ? 0 : b, 0);
 			gtk_snapshot_push_color_matrix(snapshot, &color_matrix, &color_offset);
 		}
 		for (j = 0, rect.origin.y = 0; j < chunk->numYDivs + 1; j++, rect.origin.y += rect.size.height) {
@@ -77,14 +83,14 @@ static void ninepatch_paintable_snapshot(GdkPaintable *paintable, GdkSnapshot *s
 				color++;
 			}
 		}
-		if (ninepatch->tint)
+		if (ninepatch->has_tint)
 			gtk_snapshot_pop(snapshot);
 	}
 }
 
 static GdkPaintableFlags ninepatch_paintable_get_flags(GdkPaintable *paintable)
 {
-	return GDK_PAINTABLE_STATIC_CONTENTS | GDK_PAINTABLE_STATIC_SIZE;
+	return GDK_PAINTABLE_STATIC_SIZE;
 }
 
 static void ninepatch_paintable_init(NinePatchPaintable *ninepatch_paintable)
