@@ -259,6 +259,8 @@ public class Notification implements Parcelable {
 		}
 
 		public Notification build() {
+			if (notification.style != null)
+				notification.style.apply(notification);
 			return notification;
 		}
 	}
@@ -353,7 +355,110 @@ public class Notification implements Parcelable {
 		}
 	}
 
-	public static abstract class Style {}
+	public static abstract class Style {
+		public void setBuilder(Builder builder) {
+			if (builder != null)
+				builder.setStyle(this);
+		}
+
+		void apply(Notification notification) {}
+	}
+
+	public static class MessagingStyle extends Style {
+		private final Person user;
+		private CharSequence conversationTitle;
+		private boolean groupConversation;
+		private final List<Message> messages = new ArrayList<>();
+		private final List<Message> history = new ArrayList<>();
+
+		public MessagingStyle(Person user) { this.user = user; }
+		public MessagingStyle(CharSequence name) { this(new Person.Builder().setName(name).build()); }
+		public Person getUser() { return user; }
+		public List<Message> getMessages() { return messages; }
+		public List<Message> getHistoricMessages() { return history; }
+		public CharSequence getConversationTitle() { return conversationTitle; }
+		public boolean isGroupConversation() { return groupConversation; }
+
+		public MessagingStyle setConversationTitle(CharSequence title) {
+			conversationTitle = title;
+			return this;
+		}
+
+		public MessagingStyle setGroupConversation(boolean group) {
+			groupConversation = group;
+			return this;
+		}
+
+		public MessagingStyle addMessage(Message message) {
+			messages.add(message);
+			return this;
+		}
+
+		public MessagingStyle addHistoricMessage(Message message) {
+			history.add(message);
+			return this;
+		}
+
+		@Override
+		void apply(Notification notification) {
+			// Prefer the app's preview. Desktop notifications only have one title and body.
+			if (messages.isEmpty())
+				return;
+			Message last = messages.get(messages.size() - 1);
+			CharSequence title = conversationTitle != null ? conversationTitle : last.getSender();
+			if (notification.title == null && title != null)
+				notification.title = title.toString();
+			if (notification.text == null && last.text != null)
+				notification.text = last.text.toString();
+		}
+
+		public static final class Message {
+			private final CharSequence text;
+			private final long timestamp;
+			private final Person sender;
+			private final Bundle extras = new Bundle();
+			private String mimeType;
+			private Uri uri;
+
+			public Message(CharSequence text, long timestamp, Person sender) {
+				this.text = text;
+				this.timestamp = timestamp;
+				this.sender = sender;
+			}
+
+			public Message(CharSequence text, long timestamp, CharSequence sender) {
+				this(text, timestamp, sender == null ? null : new Person.Builder().setName(sender).build());
+			}
+
+			public Message setData(String mimeType, Uri uri) {
+				this.mimeType = mimeType;
+				this.uri = uri;
+				return this;
+			}
+
+			public Bundle getExtras() { return extras; }
+			public CharSequence getText() { return text; }
+			public long getTimestamp() { return timestamp; }
+			public Person getSenderPerson() { return sender; }
+			public CharSequence getSender() { return sender == null ? null : sender.getName(); }
+			public String getDataMimeType() { return mimeType; }
+			public Uri getDataUri() { return uri; }
+		}
+	}
+
+	// GNotification displays the existing text preview for picture notifications.
+	public static class BigPictureStyle extends Style {
+		public BigPictureStyle() {}
+		public BigPictureStyle(Builder builder) { setBuilder(builder); }
+		public BigPictureStyle bigPicture(Bitmap bitmap) { return this; }
+		public BigPictureStyle bigPicture(Icon icon) { return this; }
+		public BigPictureStyle bigLargeIcon(Bitmap bitmap) { return this; }
+		public BigPictureStyle bigLargeIcon(Icon icon) { return this; }
+		public BigPictureStyle setBigContentTitle(CharSequence title) { return this; }
+		public BigPictureStyle setContentDescription(CharSequence description) { return this; }
+		public BigPictureStyle setSummaryText(CharSequence text) { return this; }
+		public BigPictureStyle showBigPictureWhenCollapsed(boolean show) { return this; }
+	}
 
 	public static class MediaStyle extends Style {
 
@@ -364,7 +469,8 @@ public class Notification implements Parcelable {
 
 	public static class BigTextStyle extends Style {
 
-		public BigTextStyle(Notification.Builder builder) {}
+		public BigTextStyle() {}
+		public BigTextStyle(Notification.Builder builder) { setBuilder(builder); }
 
 		public BigTextStyle setBigContentTitle(CharSequence title) { return this; }
 
@@ -375,7 +481,7 @@ public class Notification implements Parcelable {
 
 	public static class InboxStyle extends Style {
 
-		public InboxStyle(Notification.Builder builder) {}
+		public InboxStyle(Notification.Builder builder) { setBuilder(builder); }
 
 		public InboxStyle setBigContentTitle(CharSequence title) { return this; }
 
