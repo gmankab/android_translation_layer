@@ -1,8 +1,23 @@
 package android.app;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class NotificationChannelGroup {
-	public NotificationChannelGroup(String a, CharSequence b) {
+	private final String id;
+	private final CharSequence name;
+	private String description;
+	private final List<NotificationChannel> channels = new ArrayList<>();
+
+	public NotificationChannelGroup(String id, CharSequence name) {
+		this.id = id;
+		this.name = name;
 	}
 
-	public void setDescription(String description) {}
+	public String getId() { return id; }
+	public CharSequence getName() { return name; }
+	public void setDescription(String description) { this.description = description; }
+	public String getDescription() { return description; }
+	public boolean isBlocked() { return false; }
+	public List<NotificationChannel> getChannels() { return channels; }
 }
