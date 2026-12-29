@@ -12,6 +12,10 @@ public class ShortcutManager {
 	}
 
 	// published shortcuts are a launcher concept that has no equivalent outside AOSP
+	public int getMaxShortcutCountPerActivity() {
+		return 0;
+	}
+
 	public List<ShortcutInfo> getDynamicShortcuts() {
 		return Collections.emptyList();
 	}
