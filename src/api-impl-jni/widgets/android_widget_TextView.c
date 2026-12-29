@@ -97,9 +97,22 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_native_1applyLabelStyle(JNIE
 	pango_layout_set_wrap(target, pango_layout_get_wrap(source));
 }
 
-JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, jobject this, jfloat size)
+JNIEXPORT jfloat JNICALL Java_android_widget_TextView_native_1defaultTextSize(JNIEnv *env, jclass cls, jlong widget)
+{
+	PangoContext *context = gtk_widget_get_pango_context(GTK_WIDGET(_PTR(widget)));
+	const PangoFontDescription *font = pango_context_get_font_description(context);
+	float size = pango_font_description_get_size(font) / (float)PANGO_SCALE;
+	if (pango_font_description_get_size_is_absolute(font))
+		return size;
+	double dpi = pango_cairo_context_get_resolution(context);
+	return size * (dpi > 0 ? dpi : 96) / 72;
+}
+
+JNIEXPORT void JNICALL Java_android_widget_TextView_native_1setTextSize(JNIEnv *env, jobject this, jfloat size)
 {
 	GtkWidget *widget = _PTR(_GET_LONG_FIELD(this, "widget"));
+	if (!GTK_IS_TEXT(widget) && !GTK_IS_BOX(widget))
+		return;
 	GtkLabel *label = GTK_IS_TEXT(widget) ? NULL : box_get_label(env, widget);
 	PangoAttrList *attrs;
 
@@ -109,7 +122,7 @@ JNIEXPORT void JNICALL Java_android_widget_TextView_setTextSize(JNIEnv *env, job
 	else
 		attrs = pango_attr_list_new();
 
-	PangoAttribute *size_attr = pango_attr_size_new(size * PANGO_SCALE);
+	PangoAttribute *size_attr = pango_attr_size_new_absolute(size * PANGO_SCALE);
 	pango_attr_list_change(attrs, size_attr);
 	if (label)
 		gtk_label_set_attributes(label, attrs);

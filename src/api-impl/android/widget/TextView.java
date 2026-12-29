@@ -75,7 +75,7 @@ public class TextView extends View {
 					setTextColor(aa.getColorStateList(com.android.internal.R.styleable.TextAppearance_textColor));
 				}
 				if (aa.hasValue(com.android.internal.R.styleable.TextAppearance_textSize)) {
-					setTextSize(aa.getDimensionPixelSize(com.android.internal.R.styleable.TextAppearance_textSize, 10));
+					setTextSize(TypedValue.COMPLEX_UNIT_PX, aa.getDimensionPixelSize(com.android.internal.R.styleable.TextAppearance_textSize, 10));
 				}
 				aa.recycle();
 			}
@@ -83,7 +83,7 @@ public class TextView extends View {
 				setTextColor(a.getColorStateList(com.android.internal.R.styleable.TextView_textColor));
 			}
 			if (a.hasValue(com.android.internal.R.styleable.TextView_textSize)) {
-				setTextSize(a.getDimensionPixelSize(com.android.internal.R.styleable.TextView_textSize, 10));
+				setTextSize(TypedValue.COMPLEX_UNIT_PX, a.getDimensionPixelSize(com.android.internal.R.styleable.TextView_textSize, 10));
 			}
 
 			if (a.hasValue(com.android.internal.R.styleable.TextView_textStyle)) {
@@ -101,6 +101,8 @@ public class TextView extends View {
 		}
 
 		a.recycle();
+		if (paint.getTextSize() == 0)
+			paint.setTextSize(native_defaultTextSize(widget));
 		haveCustomMeasure = false;
 	}
 
@@ -143,11 +145,21 @@ public class TextView extends View {
 	public native final void native_setText(String text);
 
 	public void setTextSize(int unit, float size) {
-		if (unit != TypedValue.COMPLEX_UNIT_SP)
-			System.out.println("setTextSize called with non-SP unit (" + unit + "), we don't currently handle that");
-		setTextSize(size);
+		float pixels = TypedValue.applyDimension(unit, size, getResources().getDisplayMetrics());
+		if (pixels < 0 || !Float.isFinite(pixels) || paint.getTextSize() == pixels)
+			return;
+		paint.setTextSize(pixels);
+		textLayout = null;
+		native_setTextSize(pixels);
+		requestLayout();
+		invalidate();
 	}
-	public native void setTextSize(float size);
+	public void setTextSize(float size) {
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+	}
+
+	private static native float native_defaultTextSize(long widget);
+	private native void native_setTextSize(float pixels);
 
 	public native final void native_setTextColor(int color);
 	public void setTextColor(int color) {
@@ -298,7 +310,7 @@ public class TextView extends View {
 
 	public Typeface getTypeface() { return null; }
 
-	public float getTextSize() { return 10; }
+	public float getTextSize() { return paint.getTextSize(); }
 
 	@Override
 	public void setGravity(int gravity) {
@@ -372,6 +384,11 @@ public class TextView extends View {
 
 	public void setCompoundDrawablesRelative(Drawable start, Drawable top, Drawable end, Drawable bottom) {
 		setCompoundDrawables(start, top, end, bottom);
+	}
+
+	@Override
+	public int getBaseline() {
+		return getLineBounds(0, null);
 	}
 
 	public int getLineBounds(int line, Rect bounds) {
@@ -560,7 +577,8 @@ public class TextView extends View {
 	}
 
 	private int verticalOffset(Layout layout, boolean bottom) {
-		int space = Math.max(0, getHeight() - getCompoundPaddingTop() - getCompoundPaddingBottom() - layout.getHeight());
+		int height = getHeight() > 0 ? getHeight() : getMeasuredHeight();
+		int space = Math.max(0, height - getCompoundPaddingTop() - getCompoundPaddingBottom() - layout.getHeight());
 		int vertical = gravity & Gravity.VERTICAL_GRAVITY_MASK;
 		int above = vertical == Gravity.BOTTOM ? space : vertical == Gravity.CENTER_VERTICAL ? space / 2 : 0;
 		return bottom ? space - above : above;
