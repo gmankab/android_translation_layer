@@ -201,6 +201,14 @@ public class SparseIntArray implements Cloneable {
 		return mValues[index];
 	}
 
+	/** Replaces the value at a sorted index without changing its key. */
+	public void setValueAt(int index, int value) {
+		if (index >= mSize) {
+			throw new ArrayIndexOutOfBoundsException(index);
+		}
+		mValues[index] = value;
+	}
+
 	/**
 	 * Returns the index for which {@link #keyAt} would return the
 	 * specified key, or a negative number if the specified
