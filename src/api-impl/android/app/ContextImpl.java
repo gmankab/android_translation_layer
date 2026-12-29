@@ -171,7 +171,7 @@ public final class ContextImpl extends Context {
 			case "media_router":
 				return new MediaRouter();
 			case "notification":
-				return new NotificationManager();
+				return atl_loaded_app.notificationManager;
 			case "alarm":
 				return new AlarmManager();
 			case "input":
@@ -224,6 +224,8 @@ public final class ContextImpl extends Context {
 			return layout_inflater;
 		if (serviceClass == JobScheduler.class)
 			return job_scheduler;
+		if (serviceClass == NotificationManager.class)
+			return atl_loaded_app.notificationManager;
 		if (serviceClass == WindowManager.class)
 			return new WindowManagerImpl();
 		return serviceClass.getConstructors()[0].newInstance();

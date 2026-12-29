@@ -4,6 +4,7 @@ import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.Application;
 import android.app.ContextImpl;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -39,6 +40,7 @@ public final class ATLLoadedApp {
 	public final ClassLoader class_loader;
 	public final PackageParser.Package pkg;
 	public final int effective_sdk_compat;
+	public final NotificationManager notificationManager = new NotificationManager();
 	private final Object init_lock;
 	private final HashMap<String, Service> running_services;
 	private Application application;
