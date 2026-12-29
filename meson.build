@@ -57,6 +57,10 @@ endif
 # hax.jar
 subdir('src/api-impl')
 
+test('notification channels and messages', find_program('java'),
+     args: ['-ea', '-cp', hax_jar.full_path() + ':' + bootclasspath, files('tests/Notifications.java')],
+     depends: hax_jar)
+
 # api-impl.jar
 custom_target('api-impl.jar', build_by_default: true, input: [hax_jar], output: ['api-impl.jar'],
               install: true,
