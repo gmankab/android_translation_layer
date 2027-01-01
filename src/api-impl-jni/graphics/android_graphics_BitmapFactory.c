@@ -54,12 +54,21 @@ static GInputStream *java_input_stream_new(JNIEnv *env, jobject is, jbyteArray s
 	return &stream->parent_instance;
 }
 
-JNIEXPORT jlong JNICALL Java_android_graphics_BitmapFactory_nativeDecodeStream(JNIEnv *env, jclass, jobject is, jbyteArray storage, jobject outPadding, jobject opts)
+JNIEXPORT jlong JNICALL Java_android_graphics_BitmapFactory_nativeDecodeStream(JNIEnv *env, jclass, jobject is, jbyteArray storage, jboolean asset)
 {
-	GInputStream *stream = java_input_stream_new(env, is, storage);
+	g_autoptr(GInputStream) stream = java_input_stream_new(env, is, storage);
+
+	// APK assets are trusted. GDK can decode their PNGs without spawning a
+	// sandboxed image loader, even when the Flatpak portal is unavailable.
+	if (asset) {
+		g_autoptr(GOutputStream) buffer = g_memory_output_stream_new_resizable();
+		if (g_output_stream_splice(buffer, stream, G_OUTPUT_STREAM_SPLICE_CLOSE_TARGET, NULL, NULL) < 0)
+			return 0;
+		g_autoptr(GBytes) bytes = g_memory_output_stream_steal_as_bytes(G_MEMORY_OUTPUT_STREAM(buffer));
+		return _INTPTR(gdk_texture_new_from_bytes(bytes, NULL));
+	}
 
 	GdkPixbuf *pixbuf = gdk_pixbuf_new_from_stream(stream, NULL, NULL);
-	g_object_unref(stream);
 	if (!pixbuf)
 		return 0;
 	GdkTexture *texture = gdk_texture_new_for_pixbuf(pixbuf);
